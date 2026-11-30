@@ -56,7 +56,10 @@ class MainActivity : AppCompatActivity(), CameraBridgeViewBase.CvCameraViewListe
             PainlessPrepTheme {
                 AppNavHost(
                     cameraContent = { onBackClicked, roomId ->
-                        LaunchedEffect(Unit) { checkCameraPermission() }
+                        LaunchedEffect(roomId) {
+                            checkCameraPermission()
+                            openCVProcessor.resetHistory()
+                        }
 
                         DisposableEffect(Unit) {
                             onDispose {

@@ -1,5 +1,6 @@
 package com.example.painlessprep.processor
 
+import android.util.Log
 import org.opencv.calib3d.Calib3d
 import org.opencv.core.*
 import org.opencv.imgproc.Imgproc
@@ -10,7 +11,6 @@ import kotlin.math.abs
 import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.pow
-import kotlin.math.round
 import kotlin.math.roundToInt
 import kotlin.math.sqrt
 
@@ -24,10 +24,28 @@ interface ProcessorInfo {
 }
 
 
+private const val MARKER_SIZE_INCHES = 2.0
+private const val BORDER_SIZE_INCHES = 0.25
+
+private const val MARKER_ASSEMBLY_SIZE_INCHES =
+    MARKER_SIZE_INCHES + (BORDER_SIZE_INCHES * 2)
+
+private const val MARKER_CENTER_OFFSET_INCHES =
+    MARKER_ASSEMBLY_SIZE_INCHES / 2.0
+
+
+
 class OpenCVProcessor {
 
     private val dictionary by lazy { Objdetect.getPredefinedDictionary(Objdetect.DICT_4X4_50) }
-    private val parameters by lazy { DetectorParameters() }
+    private val parameters by lazy {
+        DetectorParameters().apply {
+            set_cornerRefinementMethod(Objdetect.CORNER_REFINE_SUBPIX)
+            set_cornerRefinementWinSize(5)
+            set_cornerRefinementMaxIterations(30)
+            set_cornerRefinementMinAccuracy(0.01)
+        }
+    }
     private val arucoDetector by lazy { ArucoDetector(dictionary, parameters) }
 
     private val WARN_SCALAR = Scalar(255.0, 255.0, 0.0)
@@ -36,11 +54,23 @@ class OpenCVProcessor {
 
     private val widthHistory = ArrayDeque<Double>()
     private val heightHistory = ArrayDeque<Double>()
-    private val maxHistorySize = 10
+    private val maxHistorySize = 15
+
 
     fun resetHistory() {
         widthHistory.clear()
         heightHistory.clear()
+    }
+
+    private fun computeFilteredValue(history: List<Double>): Double {
+        if (history.isEmpty()) return 0.0
+        val sorted = history.sorted()
+        val size = sorted.size
+        return if (size % 2 == 1) {
+            sorted[size / 2]
+        } else {
+            (sorted[size / 2 - 1] + sorted[size / 2]) / 2.0
+        }
     }
 
     fun runCalibration(
@@ -285,19 +315,34 @@ class OpenCVProcessor {
 
         if (!ids.empty() && cameraMatrix != null && distortionCoeffs != null) {
 
+            val coefficientCount =
+                (distortionCoeffs.total() * distortionCoeffs.channels()).toInt()
+
+            val distArray = DoubleArray(coefficientCount)
+
+            val coefficientMatrix = distortionCoeffs.reshape(1, 1)
+            coefficientMatrix.get(0, 0, distArray)
+
             val dCoeffMatOfDouble = MatOfDouble()
-            val distArray = DoubleArray(distortionCoeffs.rows()) { idx ->
-                distortionCoeffs.get(idx, 0)[0]
-            }
             dCoeffMatOfDouble.fromArray(*distArray)
 
             for (i in corners.indices) {
                 val corner = corners[i]
+                // grab our marker id
                 val markerId = ids[i, 0][0].toInt()
 
+                // create our imagePoitns matrix, just uses the corners array values
                 val pts = corner.reshape(2, 4)
                 val imagePoints = MatOfPoint2f(pts)
-                val markerSize = 0.05
+
+                //Now we need to define our known marker sizes for proper estimation
+                //2inch = 0.05
+                //2.5inch = 0.064
+                //3inch = 0.076
+                val markerSize = 0.0508
+
+                //now for our objectPoints matrix, this contains the markers coordinates to be changed
+
                 val halfSize = markerSize / 2.0
 
                 val objectPoints = MatOfPoint3f(
@@ -307,9 +352,10 @@ class OpenCVProcessor {
                     Point3(-halfSize, -halfSize, 0.0)
                 )
 
+                // run SolvePNP to compute our rvec and tvec using IPPE_SQUARE for high precision
                 val rvec = Mat()
                 val tvec = Mat()
-                Calib3d.solvePnP(objectPoints, imagePoints, cameraMatrix, dCoeffMatOfDouble, rvec, tvec)
+                Calib3d.solvePnP(objectPoints, imagePoints, cameraMatrix, dCoeffMatOfDouble, rvec, tvec, false, Calib3d.SOLVEPNP_IPPE_SQUARE)
                 markerTvecs.add(Pair(markerId, tvec))
                 markerRvecs.add(Pair(markerId, rvec))
 
@@ -344,45 +390,48 @@ class OpenCVProcessor {
                     val dy = tvec2.get(1, 0)[0] - tvec1.get(1, 0)[0]
                     val dz = tvec2.get(2, 0)[0] - tvec1.get(2, 0)[0]
 
-                    val markerDistance = (sqrt(dx * dx + dy * dy + dz * dz) * 39.37) + (2 + (0.25 * 2))
-                    val rounded = round(markerDistance * 32) / 32
+                    val distanceMeters = sqrt(dx * dx + dy * dy + dz * dz);
+
+                    val rawDistance = (distanceMeters * 39.37007874) + MARKER_ASSEMBLY_SIZE_INCHES
 
                     if ((id1 == 0 && id2 == 1) || (id1 == 1 && id2 == 0)) {
-                        formatHeight = decimalTo32nds(rounded).toString()
-                        height = "%.4f".format(rounded).toDouble()
+                        height = rawDistance
+                        formatHeight = decimalTo32nds(height)
                     } else if ((id1 == 1 && id2 == 2) || (id1 == 2 && id2 == 1)) {
-                        formatWidth = decimalTo32nds(rounded).toString()
-                        width = "%.4f".format(rounded).toDouble()
+                        width = rawDistance
+                        formatWidth = decimalTo32nds(width)
                     }
                     lineIndex++
                 }
             }
         }
 
-        if (width > 0.0) {
-            if (widthHistory.size >= maxHistorySize) {
+        if (width > 0.0 && height > 0.0 &&
+            markerTvecs.size == 3 &&
+            markerConfidences.values.all { it >= 0.8 }) {
+
+            widthHistory.addLast(width)
+            heightHistory.addLast(height)
+
+            while (widthHistory.size > maxHistorySize) {
                 widthHistory.removeFirst()
             }
-            widthHistory.addLast(width)
-        }
 
-        if (height > 0.0) {
-            if (heightHistory.size >= maxHistorySize) {
+            while (heightHistory.size > maxHistorySize) {
                 heightHistory.removeFirst()
             }
-            heightHistory.addLast(height)
         }
 
-        val avgWidth = if (widthHistory.isNotEmpty()) widthHistory.average() else width
-        val avgHeight = if (heightHistory.isNotEmpty()) heightHistory.average() else height
+        val filteredWidth = if (widthHistory.isNotEmpty()) computeFilteredValue(widthHistory) else width
+        val filteredHeight = if (heightHistory.isNotEmpty()) computeFilteredValue(heightHistory) else height
 
-        val formattedAvgWidth = if (avgWidth > 0.0) decimalTo32nds(avgWidth) else formatWidth
-        val formattedAvgHeight = if (avgHeight > 0.0) decimalTo32nds(avgHeight) else formatHeight
+        val formattedAvgWidth = if (filteredWidth > 0.0) decimalTo32nds(filteredWidth) else formatWidth
+        val formattedAvgHeight = if (filteredHeight > 0.0) decimalTo32nds(filteredHeight) else formatHeight
 
-        if (avgHeight > 0.0) {
+        if (filteredHeight > 0.0) {
             Imgproc.putText(
                 rgba,
-                "Height: ${decimalTo32nds(avgHeight)}",
+                "Height: ${decimalTo32nds(filteredHeight)}",
                 Point(50.0, 50.0),
                 Imgproc.FONT_HERSHEY_SIMPLEX,
                 0.8,
@@ -390,10 +439,10 @@ class OpenCVProcessor {
                 2
             )
         }
-        if (avgWidth > 0.0) {
+        if (filteredWidth > 0.0) {
             Imgproc.putText(
                 rgba,
-                "Width: ${decimalTo32nds(avgWidth)}",
+                "Width: ${decimalTo32nds(filteredWidth)}",
                 Point(50.0, 80.0),
                 Imgproc.FONT_HERSHEY_SIMPLEX,
                 0.8,
@@ -407,8 +456,8 @@ class OpenCVProcessor {
             override var heightString: String = formattedAvgHeight
             override var squareConfidence: Double = squareConfidences
             override var markerConfidence: Map<Int, Double> = markerConfidences
-            override var width: Double = avgWidth
-            override var height: Double = avgHeight
+            override var width: Double = filteredWidth
+            override var height: Double = filteredHeight
         }
         return captureInfo
     }
