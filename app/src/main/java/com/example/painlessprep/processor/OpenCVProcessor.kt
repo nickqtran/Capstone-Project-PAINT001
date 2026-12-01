@@ -8,6 +8,7 @@ import org.opencv.objdetect.ArucoDetector
 import org.opencv.objdetect.DetectorParameters
 import org.opencv.objdetect.Objdetect
 import kotlin.math.abs
+import kotlin.math.hypot
 import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.pow
@@ -73,6 +74,205 @@ class OpenCVProcessor {
         }
     }
 
+    fun isSharpCalibrationFrame(
+        gray: Mat,
+        minSharpness: Double = 100.0
+    ): Boolean {
+
+        val laplacian = Mat()
+        val mean = MatOfDouble()
+        val stdDev = MatOfDouble()
+
+        try {
+
+            Imgproc.Laplacian(
+                gray,
+                laplacian,
+                CvType.CV_64F
+            )
+
+            Core.meanStdDev(
+                laplacian,
+                mean,
+                stdDev
+            )
+
+            val standardDeviation = stdDev.toArray()[0]
+
+            val sharpness =
+                standardDeviation * standardDeviation
+
+            Log.d(
+                "Calibration",
+                "Frame sharpness: $sharpness"
+            )
+
+            return sharpness >= minSharpness
+
+        } finally {
+            laplacian.release()
+            mean.release()
+            stdDev.release()
+        }
+    }
+
+    fun isValidCalibration(
+        cameraMatrix: Mat,
+        distortionCoeffs: Mat,
+        rms: Double,
+        imageSize: Size
+    ): Boolean {
+
+        if (!rms.isFinite() || rms < 0.0) {
+            return false
+        }
+
+        if (cameraMatrix.rows() != 3 ||
+            cameraMatrix.cols() != 3
+        ) {
+            return false
+        }
+
+        if (distortionCoeffs.empty()) {
+            return false
+        }
+
+        if (!Core.checkRange(cameraMatrix) ||
+            !Core.checkRange(distortionCoeffs)
+        ) {
+            return false
+        }
+
+        val fx = cameraMatrix.get(0, 0)[0]
+        val fy = cameraMatrix.get(1, 1)[0]
+
+        val cx = cameraMatrix.get(0, 2)[0]
+        val cy = cameraMatrix.get(1, 2)[0]
+
+        return fx > 0.0 &&
+                fy > 0.0 &&
+                cx >= 0.0 &&
+                cx <= imageSize.width &&
+                cy >= 0.0 &&
+                cy <= imageSize.height
+    }
+
+    fun isDistinctCalibrationFrame(
+        corners: MatOfPoint2f,
+        previousFrames: List<MatOfPoint2f>,
+        imageSize: Size,
+        minDifferenceRatio: Double = 0.03
+    ): Boolean {
+
+        if (previousFrames.isEmpty()) {
+            return true
+        }
+
+        val currentPoints = corners.toArray()
+
+        val imageDiagonal = hypot(
+            imageSize.width,
+            imageSize.height
+        )
+
+        val minDifference =
+            imageDiagonal * minDifferenceRatio
+
+        for (previousFrame in previousFrames) {
+
+            val previousPoints = previousFrame.toArray()
+
+            if (currentPoints.size != previousPoints.size) {
+                continue
+            }
+
+            var totalDistance = 0.0
+            var reversedDistance = 0.0
+
+            for (i in currentPoints.indices) {
+
+                totalDistance += hypot(
+                    currentPoints[i].x - previousPoints[i].x,
+                    currentPoints[i].y - previousPoints[i].y
+                )
+
+                val reversedPoint =
+                    previousPoints[previousPoints.lastIndex - i]
+
+                reversedDistance += hypot(
+                    currentPoints[i].x - reversedPoint.x,
+                    currentPoints[i].y - reversedPoint.y
+                )
+            }
+
+            val averageDistance = minOf(
+                totalDistance,
+                reversedDistance
+            ) / currentPoints.size
+
+            if (averageDistance < minDifference) {
+                return false
+            }
+        }
+
+        return true
+    }
+
+    fun calculatePerViewErrors(
+        objectPoints: List<MatOfPoint3f>,
+        imagePoints: List<MatOfPoint2f>,
+        cameraMatrix: Mat,
+        distortionCoeffs: Mat,
+        rvecs: List<Mat>,
+        tvecs: List<Mat>
+    ): List<Double> {
+
+        val errors = mutableListOf<Double>()
+
+        val distCoeffs = MatOfDouble(distortionCoeffs)
+
+        try {
+
+            for (i in objectPoints.indices) {
+
+                val projectedPoints = MatOfPoint2f()
+
+                try {
+
+                    Calib3d.projectPoints(
+                        objectPoints[i],
+                        rvecs[i],
+                        tvecs[i],
+                        cameraMatrix,
+                        distCoeffs,
+                        projectedPoints
+                    )
+
+                    val error = Core.norm(
+                        imagePoints[i],
+                        projectedPoints,
+                        Core.NORM_L2
+                    )
+
+                    val pointCount =
+                        objectPoints[i].total().toDouble()
+
+                    val rms = error / sqrt(pointCount)
+
+                    errors.add(rms)
+
+                } finally {
+                    projectedPoints.release()
+                }
+            }
+
+            return errors
+
+        } finally {
+            distCoeffs.release()
+        }
+    }
+
     fun runCalibration(
         objectPointCast: List<Mat>,
         imagePointCast: List<Mat>,
@@ -82,7 +282,15 @@ class OpenCVProcessor {
         rvecs: MutableList<Mat>,
         tvecs: MutableList<Mat>
     ): Double {
-        val flags = Calib3d.CALIB_RATIONAL_MODEL
+
+        val flags = 0
+
+        val criteria = TermCriteria(
+            TermCriteria.EPS or TermCriteria.MAX_ITER,
+            100,
+            1e-9
+        )
+
         return Calib3d.calibrateCamera(
             objectPointCast,
             imagePointCast,
@@ -91,7 +299,8 @@ class OpenCVProcessor {
             distortionCoeffs,
             rvecs,
             tvecs,
-            flags
+            flags,
+            criteria
         )
     }
 
@@ -101,23 +310,32 @@ class OpenCVProcessor {
         boardSize: Size,
     ): MatOfPoint2f? {
         val corners = MatOfPoint2f()
-        val foundBoard = Calib3d.findChessboardCorners(
-            gray, boardSize, corners,
-            Calib3d.CALIB_CB_ADAPTIVE_THRESH or Calib3d.CALIB_CB_NORMALIZE_IMAGE
+
+        val flags =
+            Calib3d.CALIB_CB_NORMALIZE_IMAGE or
+                    Calib3d.CALIB_CB_EXHAUSTIVE or
+                    Calib3d.CALIB_CB_ACCURACY
+
+        val foundBoard = Calib3d.findChessboardCornersSB(
+            gray,
+            boardSize,
+            corners,
+            flags
         )
 
-        if (foundBoard) {
-            Imgproc.cornerSubPix(
-                gray,
-                corners,
-                Size(11.0, 11.0),
-                Size(-1.0, -1.0),
-                TermCriteria(TermCriteria.EPS + TermCriteria.MAX_ITER, 50, 0.001)
-            )
-            Calib3d.drawChessboardCorners(rgba, boardSize, corners, foundBoard)
-            return corners
+        if (!foundBoard) {
+            corners.release()
+            return null
         }
-        return null
+
+        Calib3d.drawChessboardCorners(
+            rgba,
+            boardSize,
+            corners,
+            true
+        )
+
+        return corners
     }
 
 
@@ -217,7 +435,7 @@ class OpenCVProcessor {
         tvecs: List<Pair<Int,Mat>>,
         cameraMatrix: Mat,
         distCoeffs: MatOfDouble,
-        markerLength: Double = 0.05
+        markerLength: Double = 0.0508
     ): Map<Int, Double> {
 
         val confidenceScores = HashMap<Int, Double>()
@@ -408,7 +626,7 @@ class OpenCVProcessor {
 
         if (width > 0.0 && height > 0.0 &&
             markerTvecs.size == 3 &&
-            markerConfidences.values.all { it >= 0.8 }) {
+            markerConfidences.values.all { it >= 0.95 }) {
 
             widthHistory.addLast(width)
             heightHistory.addLast(height)
@@ -460,6 +678,39 @@ class OpenCVProcessor {
             override var height: Double = filteredHeight
         }
         return captureInfo
+    }
+    private fun calculateMarkerReprojectionError(
+        objectPoints: MatOfPoint3f,
+        imagePoints: MatOfPoint2f,
+        rvec: Mat,
+        tvec: Mat,
+        cameraMatrix: Mat,
+        distortionCoeffs: MatOfDouble
+    ): Double {
+
+        val projectedPoints = MatOfPoint2f()
+
+        try {
+            Calib3d.projectPoints(
+                objectPoints,
+                rvec,
+                tvec,
+                cameraMatrix,
+                distortionCoeffs,
+                projectedPoints
+            )
+
+            val error = Core.norm(
+                imagePoints,
+                projectedPoints,
+                Core.NORM_L2
+            )
+
+            return error / sqrt(objectPoints.total().toDouble())
+
+        } finally {
+            projectedPoints.release()
+        }
     }
 
     fun decimalTo32nds(inches: Double): String {

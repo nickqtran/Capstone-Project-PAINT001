@@ -92,10 +92,14 @@ fun CameraScreen(
                             Text("Calibrate")
                         }
                        Button(onClick = {
-                            viewModel.isCapturingMeasurement = false
-                            capturedWidth = viewModel.info.width
-                            capturedHeight = viewModel.info.height
-                            captured = onCaptureClicked()
+                           viewModel.collectedImagePoints.forEach { it.release() }
+                           viewModel.collectedObjectPoints.forEach { it.release() }
+                           viewModel.collectedImagePoints.clear()
+                           viewModel.collectedObjectPoints.clear()
+                           viewModel.isCapturingMeasurement = false
+                           capturedWidth = viewModel.info.width
+                           capturedHeight = viewModel.info.height
+                           captured = onCaptureClicked()
                         }) {
                             Text("Capture")
                         }

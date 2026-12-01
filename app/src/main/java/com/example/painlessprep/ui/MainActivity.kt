@@ -161,42 +161,114 @@ class MainActivity : AppCompatActivity(), CameraBridgeViewBase.CvCameraViewListe
         val cameraMatrix = savedCalib?.cameraMatrix
         val distortionCoeffs = savedCalib?.distortionCoeffs
 
-        if (viewModel.isCalibrating && !viewModel.isProcessingCalibration) {
-            if (currentTime - lastCvProcessTime >= cvProcessIntervalMs) {
-                lastCvProcessTime = currentTime
-                val corners = openCVProcessor.processCalibrationFrame(gray, rgba, boardSize)
+        if (viewModel.isCalibrating && !viewModel.isProcessingCalibration && currentTime - lastCvProcessTime >= cvProcessIntervalMs) {
+            lastCvProcessTime = currentTime
 
-                if (corners != null && currentTime - lastCaptureTime > 1000) {
+            val imageSize = gray.size()
+            val corners = openCVProcessor.processCalibrationFrame(gray, rgba, boardSize)
+
+            if (corners != null) {
+                // Only collect image once a second
+                var enoughTimeElapsed = currentTime - lastCaptureTime > 1000;
+
+                val isDistinctFrame = enoughTimeElapsed && openCVProcessor.isDistinctCalibrationFrame(corners, viewModel.collectedImagePoints, imageSize)
+                val isSharpFrame = isDistinctFrame && openCVProcessor.isSharpCalibrationFrame(gray)
+
+                if (isSharpFrame) {
                     lastCaptureTime = currentTime
+
+                    val objPoints = MatOfPoint3f()
+                    val points = mutableListOf<Point3>()
+
+                    for (i in 0 until boardSize.height.toInt()) {
+                        for (j in 0 until boardSize.width.toInt()) {
+                            points.add(
+                                Point3(
+                                    j * calibSquareSize,
+                                    i * calibSquareSize,
+                                    0.0
+                                )
+                            )
+                        }
+                    }
+
+                    objPoints.fromList(points)
+
+                    viewModel.collectedImagePoints.add(corners)
+                    viewModel.collectedObjectPoints.add(objPoints)
+
+                    val collectedFrames =
+                        viewModel.collectedObjectPoints.size
 
                     runOnUiThread {
                         Toast.makeText(
                             this,
-                            "Chessboard Found, (${viewModel.collectedObjectPoints.size + 1}/$requiredFrames)",
+                            "Chessboard Captured ($collectedFrames/$requiredFrames)",
                             Toast.LENGTH_SHORT
                         ).show()
                     }
 
-                    viewModel.collectedImagePoints.add(corners)
+                    if (collectedFrames >= requiredFrames) {
 
-                    val objPoints = MatOfPoint3f()
-                    val points = mutableListOf<Point3>()
-                    for (i in 0 until boardSize.height.toInt()) {
-                        for (j in 0 until boardSize.width.toInt()) {
-                            points.add(Point3(j * calibSquareSize, i * calibSquareSize, 0.0))
-                        }
-                    }
-                    objPoints.fromList(points)
-                    viewModel.collectedObjectPoints.add(objPoints)
-
-                    if (viewModel.collectedObjectPoints.size >= requiredFrames && !viewModel.isProcessingCalibration) {
                         viewModel.isCalibrating = false
                         viewModel.isProcessingCalibration = true
+
+                        // Create independent copies for the calibration thread.
+                        val objectPointsSnapshot =
+                            viewModel.collectedObjectPoints.map {
+                                MatOfPoint3f(*it.toArray())
+                            }
+
+                        val imagePointsSnapshot =
+                            viewModel.collectedImagePoints.map {
+                                MatOfPoint2f(*it.toArray())
+                            }
+
                         Thread {
-                            runCalibrationTask(rgba.size())
+                            runCalibrationTask(
+                                imageSize,
+                                objectPointsSnapshot,
+                                imagePointsSnapshot
+                            )
                         }.start()
                     }
+                } else {
+                    // Frame not accepted
+                    corners.release()
                 }
+
+//            val corners = openCVProcessor.processCalibrationFrame(gray, rgba, boardSize)
+//
+//            if (corners != null && currentTime - lastCaptureTime > 1000) {
+//                lastCaptureTime = currentTime
+//
+//                runOnUiThread {
+//                    Toast.makeText(
+//                        this,
+//                        "Chessboard Found, (${viewModel.collectedObjectPoints.size + 1}/$requiredFrames)",
+//                        Toast.LENGTH_SHORT
+//                    ).show()
+//                }
+//
+//                viewModel.collectedImagePoints.add(corners)
+//
+//                val objPoints = MatOfPoint3f()
+//                val points = mutableListOf<Point3>()
+//                for (i in 0 until boardSize.height.toInt()) {
+//                    for (j in 0 until boardSize.width.toInt()) {
+//                        points.add(Point3(j * calibSquareSize, i * calibSquareSize, 0.0))
+//                    }
+//                }
+//                objPoints.fromList(points)
+//                viewModel.collectedObjectPoints.add(objPoints)
+//
+//                if (viewModel.collectedObjectPoints.size >= requiredFrames && !viewModel.isProcessingCalibration) {
+//                    viewModel.isCalibrating = false
+//                    viewModel.isProcessingCalibration = true
+//                    Thread {
+//                        runCalibrationTask(rgba.size())
+//                    }.start()
+//                }
             }
         } else if (viewModel.isCapturingMeasurement){
                 lastCvProcessTime = currentTime
@@ -205,32 +277,154 @@ class MainActivity : AppCompatActivity(), CameraBridgeViewBase.CvCameraViewListe
         return rgba
     }
 
-    private fun runCalibrationTask(imageSize: Size) {
-        val objectPointCast = viewModel.collectedObjectPoints.map { it as Mat }
-        val imagePointCast = viewModel.collectedImagePoints.map { it as Mat }
+    private fun runCalibrationTask(
+        imageSize: Size,
+        objectPoints: List<MatOfPoint3f>,
+        imagePoints: List<MatOfPoint2f>
+    ) {
 
-        val cameraMatrix = Mat.zeros(3, 3, CvType.CV_64F)
-        val distortionCoeffs = Mat.zeros(5, 1, CvType.CV_64F)
+        val cameraMatrix = Mat.eye(
+            3,
+            3,
+            CvType.CV_64F
+        )
+
+        val distortionCoeffs = Mat()
+
         val rvecs = mutableListOf<Mat>()
         val tvecs = mutableListOf<Mat>()
 
-        val rms = openCVProcessor.runCalibration(
-            objectPointCast,
-            imagePointCast,
-            imageSize,
-            cameraMatrix,
-            distortionCoeffs,
-            rvecs,
-            tvecs
-        )
+        var calibrationSaved = false
 
-        runOnUiThread {
-            Toast.makeText(this, "Calibration Finished! RMS ERROR: $rms", Toast.LENGTH_LONG).show()
+        try {
+
+            val objectPointCast = objectPoints.map {
+                it as Mat
+            }
+
+            val imagePointCast = imagePoints.map {
+                it as Mat
+            }
+
+            val rms = openCVProcessor.runCalibration(
+                objectPointCast,
+                imagePointCast,
+                imageSize,
+                cameraMatrix,
+                distortionCoeffs,
+                rvecs,
+                tvecs
+            )
+
+            val isValid = openCVProcessor.isValidCalibration(
+                cameraMatrix,
+                distortionCoeffs,
+                rms,
+                imageSize
+            )
+
+            if (!isValid) {
+                throw IllegalStateException(
+                    "Invalid calibration result"
+                )
+            }
+
+            val perViewErrors =
+                openCVProcessor.calculatePerViewErrors(
+                    objectPoints,
+                    imagePoints,
+                    cameraMatrix,
+                    distortionCoeffs,
+                    rvecs,
+                    tvecs
+                )
+
+            // Save calibration on the UI thread.
+
+            runOnUiThread {
+
+                try {
+
+                    viewModel.saveNewCalibration(
+                        cameraMatrix,
+                        distortionCoeffs,
+                        rms
+                    )
+
+                    Toast.makeText(
+                        this,
+                        "Calibration Finished! RMS ERROR: $rms",
+                        Toast.LENGTH_LONG
+                    ).show()
+
+                } catch (e: Exception) {
+
+                    cameraMatrix.release()
+                    distortionCoeffs.release()
+
+                } finally {
+                    viewModel.isProcessingCalibration = false
+                }
+            }
+
+            // Ownership of these matrices has been handed
+            // to the UI callback / ViewModel.
+            calibrationSaved = true
+
+        } catch (e: Exception) {
+
+            runOnUiThread {
+
+                viewModel.isProcessingCalibration = false
+
+                Toast.makeText(
+                    this,
+                    "Calibration Failed: ${e.message}",
+                    Toast.LENGTH_LONG
+                ).show()
+            }
+
+        } finally {
+
+            rvecs.forEach { it.release() }
+            tvecs.forEach { it.release() }
+
+            objectPoints.forEach { it.release() }
+            imagePoints.forEach { it.release() }
+
+            if (!calibrationSaved) {
+                cameraMatrix.release()
+                distortionCoeffs.release()
+            }
         }
-
-        viewModel.saveNewCalibration(cameraMatrix, distortionCoeffs, rms)
-        viewModel.isProcessingCalibration = false
     }
+
+//    private fun runCalibrationTask(imageSize: Size) {
+//        val objectPointCast = viewModel.collectedObjectPoints.map { it as Mat }
+//        val imagePointCast = viewModel.collectedImagePoints.map { it as Mat }
+//
+//        val cameraMatrix = Mat.zeros(3, 3, CvType.CV_64F)
+//        val distortionCoeffs = Mat.zeros(5, 1, CvType.CV_64F)
+//        val rvecs = mutableListOf<Mat>()
+//        val tvecs = mutableListOf<Mat>()
+//
+//        val rms = openCVProcessor.runCalibration(
+//            objectPointCast,
+//            imagePointCast,
+//            imageSize,
+//            cameraMatrix,
+//            distortionCoeffs,
+//            rvecs,
+//            tvecs
+//        )
+//
+//        runOnUiThread {
+//            Toast.makeText(this, "Calibration Finished! RMS ERROR: $rms", Toast.LENGTH_LONG).show()
+//        }
+//
+//        viewModel.saveNewCalibration(cameraMatrix, distortionCoeffs, rms)
+//        viewModel.isProcessingCalibration = false
+//    }
 
     private fun promptCalibration() {
         val builder = AlertDialog.Builder(this)
