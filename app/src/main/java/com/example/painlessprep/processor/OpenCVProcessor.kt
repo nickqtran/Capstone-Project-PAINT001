@@ -43,8 +43,8 @@ class OpenCVProcessor {
         DetectorParameters().apply {
             set_cornerRefinementMethod(Objdetect.CORNER_REFINE_SUBPIX)
             set_cornerRefinementWinSize(5)
-            set_cornerRefinementMaxIterations(30)
-            set_cornerRefinementMinAccuracy(0.01)
+            set_cornerRefinementMaxIterations(50)
+            set_cornerRefinementMinAccuracy(0.001)
         }
     }
     private val arucoDetector by lazy { ArucoDetector(dictionary, parameters) }
@@ -458,14 +458,14 @@ class OpenCVProcessor {
             // Extract Marker ID
             val markerId = ids.get(i, 0)[0].toInt()
 
+            // Extract individual rvec and tvec rows for this marker
+            val rvec = rvecMap[markerId] ?: continue
+            val tvec = tvecMap[markerId] ?: continue
+
             // Extract 2D detected corners for the current marker
             val markerCornersMat = MatOfPoint2f()
             corners[i].convertTo(markerCornersMat, CvType.CV_32F)
             val cornerPoints = markerCornersMat.toArray()
-
-            // Extract individual rvec and tvec rows for this marker
-            val rvec = rvecMap[markerId]
-            val tvec = tvecMap[markerId]
 
             // 1. Calculate Reprojection Error
             val projectedPointsMat = MatOfPoint2f()
@@ -573,7 +573,14 @@ class OpenCVProcessor {
                 // run SolvePNP to compute our rvec and tvec using IPPE_SQUARE for high precision
                 val rvec = Mat()
                 val tvec = Mat()
-                Calib3d.solvePnP(objectPoints, imagePoints, cameraMatrix, dCoeffMatOfDouble, rvec, tvec, false, Calib3d.SOLVEPNP_IPPE_SQUARE)
+                val success = Calib3d.solvePnP(objectPoints, imagePoints, cameraMatrix, dCoeffMatOfDouble, rvec, tvec, false, Calib3d.SOLVEPNP_IPPE_SQUARE)
+
+                if (!success || rvec.empty() || tvec.empty() || !Core.checkRange(rvec) || !Core.checkRange(tvec) || tvec.get(2,0)[0] <= 0.0) {
+                    rvec.release()
+                    tvec.release()
+                    continue
+                }
+
                 markerTvecs.add(Pair(markerId, tvec))
                 markerRvecs.add(Pair(markerId, rvec))
 
@@ -626,7 +633,7 @@ class OpenCVProcessor {
 
         if (width > 0.0 && height > 0.0 &&
             markerTvecs.size == 3 &&
-            markerConfidences.values.all { it >= 0.95 }) {
+            markerConfidences.values.all { it >= 0.8 }) {
 
             widthHistory.addLast(width)
             heightHistory.addLast(height)
