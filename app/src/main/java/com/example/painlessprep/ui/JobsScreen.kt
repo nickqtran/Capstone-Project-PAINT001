@@ -30,6 +30,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import kotlin.math.round
+import com.example.painlessprep.processor.PricingUtils
 
 // milestone 3 to do: connect to database (waiting on db)
 // add room creation within project/house
@@ -45,7 +47,7 @@ private data class Job(
     val address: String = "",
     val windows: Int,
     val status: String,
-    val estimate: String = "",
+    val estimate: Double,
     val shipping: String = ""
 )
 
@@ -68,6 +70,7 @@ fun JobsScreen(onMeasureHouse: () -> Unit = {}, onProjectClick: (Int) -> Unit = 
             name = houseWithRooms.house.name,
             address = houseWithRooms.house.address,
             windows = houseWithRooms.rooms.sumOf { room -> room.windows.size},
+            estimate = houseWithRooms.rooms.sumOf { room -> room.windows.sumOf { window -> PricingUtils.calculateWindowCost(window.height, window.width) } }.let{round(it * 100) / 100.0 },
             status = "Draft"
     )}
 
@@ -352,7 +355,7 @@ private fun JobCard(job: Job, onClick: () -> Unit) {
                         fontSize = 15.sp
                     )
                     Text(
-                        "Est. ${job.estimate}",
+                        "Est. $${job.estimate}",
                         color = SecondaryColor,
                         fontSize = 15.sp
                     )

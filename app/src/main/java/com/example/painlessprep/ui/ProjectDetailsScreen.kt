@@ -16,6 +16,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Delete
 import com.example.painlessprep.viewmodel.DatabaseViewModel
+import com.example.painlessprep.processor.PricingUtils
 
 private val PrimaryColor = Color(0xFF002856)
 private val BackgroundColor = Color(0xFFF0EEED)
@@ -173,6 +174,12 @@ fun ProjectDetailsScreen(
 
                                     Text(
                                         text = "Width: ${window.width} | Height: ${window.height}",
+                                        fontSize = 14.sp,
+                                        color = Color.Gray
+                                    )
+
+                                    Text(
+                                        text = "Estimated Price: $${PricingUtils.calculateWindowCost(window.height, window.width)}",
                                         fontSize = 14.sp,
                                         color = Color.Gray
                                     )
