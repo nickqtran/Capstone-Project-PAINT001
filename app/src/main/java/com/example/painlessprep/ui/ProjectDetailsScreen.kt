@@ -7,6 +7,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
@@ -16,10 +17,11 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Delete
 import com.example.painlessprep.viewmodel.DatabaseViewModel
+import androidx.compose.material3.ExposedDropdownMenuAnchorType
 
 private val PrimaryColor = Color(0xFF002856)
 private val BackgroundColor = Color(0xFFF0EEED)
-
+@OptIn(ExperimentalMaterial3Api::class)     // material3.* dropdown menu
 @Composable
 fun ProjectDetailsScreen(
     houseId: Int,
@@ -39,6 +41,9 @@ fun ProjectDetailsScreen(
     var showDeleteDialog by remember { mutableStateOf(false) }
     var roomName by remember { mutableStateOf("") }
 
+    // room navigation dropdown
+    var roomMenuExpanded by remember { mutableStateOf(false) }
+    var selectedRoomId by rememberSaveable(houseId) { mutableStateOf<Int?>(null) }
 
     Column(
         modifier = Modifier
@@ -73,7 +78,17 @@ fun ProjectDetailsScreen(
             )
         } else {
             val currentProject = project!!
+            // automatically select the first available room
+            LaunchedEffect(currentProject.rooms) {
+                if (currentProject.rooms.none { it.room.id == selectedRoomId }) {
+                    selectedRoomId = currentProject.rooms.firstOrNull()?.room?.id
+                }
+            }
 
+            // retrieve the currently selected room
+            val selectedRoomData = currentProject.rooms.find {
+                it.room.id == selectedRoomId
+            }
             // display selected project information
             LazyColumn(
                 modifier = Modifier.weight(1f),
@@ -98,12 +113,77 @@ fun ProjectDetailsScreen(
                         text = "${currentProject.rooms.size} rooms",
                         color = Color.Gray
                     )
+
+                    Spacer(modifier = Modifier.height(16.dp))
+
+                    // dropdown for switching between rooms in a project
+                    ExposedDropdownMenuBox(
+                        expanded = roomMenuExpanded,
+                        onExpandedChange = { roomMenuExpanded = it }
+                    ) {
+                        // display the currently selected room
+                        OutlinedTextField(
+                            value = selectedRoomData?.room?.roomName ?: "",
+                            onValueChange = {},
+                            readOnly = true,
+                            label = { Text("Room") },
+                            placeholder = { Text("Select a room") },
+                            trailingIcon = {
+                                ExposedDropdownMenuDefaults.TrailingIcon(
+                                    expanded = roomMenuExpanded
+                                )
+                            },
+                            modifier = Modifier
+                                .menuAnchor(ExposedDropdownMenuAnchorType.PrimaryNotEditable)
+                                .fillMaxWidth()
+                        )
+
+                        // display the dropdown menu when expanded
+                        ExposedDropdownMenu(
+                            expanded = roomMenuExpanded,
+                            onDismissRequest = { roomMenuExpanded = false }
+                        ) {
+                            // option to create additional rooms
+                            DropdownMenuItem(
+                                text = {
+                                    Text(
+                                        "+ Add New Room",
+                                        color = PrimaryColor
+                                    )
+                                },
+                                onClick = {
+                                    // close the dropdown menu and reset room name input
+                                    roomMenuExpanded = false
+                                    roomName = ""
+                                    // open dialog for new room creation
+                                    showRoomDialog = true
+                                }
+                            )
+
+                            // separate add room option from existing rooms
+                            HorizontalDivider()
+
+                            // display all available rooms
+                            currentProject.rooms.forEach { roomData ->
+                                DropdownMenuItem(
+                                    text = { Text(roomData.room.roomName) },
+                                    onClick = {
+                                        // update selected room and close dropdown
+                                        selectedRoomId = roomData.room.id
+                                        roomMenuExpanded = false
+                                    }
+                                )
+                            }
+                        }
+                    }
                 }
 
                 // display rooms and corresponding windows
                 items(
-                    currentProject.rooms,
-                    key = { it.room.id }
+                    currentProject.rooms.filter {
+                        it.room.id == selectedRoomId
+                    },
+                    key = {it.room.id}
                 ) { roomData ->
                     // each room manages its own deletion
                     var confirmRoomDelete by remember { mutableStateOf(false) }
@@ -216,22 +296,6 @@ fun ProjectDetailsScreen(
                     }
                 }
 
-                // create new room dialog
-                item {
-                    Button(
-                        onClick = {
-                            roomName = ""
-                            showRoomDialog = true
-                        },
-                        modifier = Modifier.fillMaxWidth(),
-                        colors = ButtonDefaults.buttonColors(
-                            containerColor = PrimaryColor
-                        )
-                    ) {
-                        Text("+ Add Room")
-                    }
-                }
-
                 // confirmation dialog before deleting a project
                 item {
                     Spacer(modifier = Modifier.height(16.dp))
@@ -262,19 +326,19 @@ fun ProjectDetailsScreen(
                     value = roomName,
                     onValueChange = { roomName = it },
                     label = { Text("Room Name") },
-                    placeholder = { Text("e.g. Living Room") },
-                    singleLine = true
+                    placeholder = { Text("e.g. Guest Bedroom") },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth()
                 )
             },
             confirmButton = {
                 TextButton(
                     enabled = roomName.isNotBlank(),
                     onClick = {
-                        databaseViewModel.addRoom(
-                            houseId,
-                            roomName.trim()
-                        )
-                        showRoomDialog = false
+                        databaseViewModel.addRoom(houseId, roomName.trim()) { roomId ->
+                            selectedRoomId = roomId
+                            showRoomDialog = false
+                        }
                     }
                 ) {
                     Text("Create")
@@ -287,7 +351,6 @@ fun ProjectDetailsScreen(
             }
         )
     }
-
 
     // confirmation dialog for project deletion
     if (showDeleteDialog && project != null) {
