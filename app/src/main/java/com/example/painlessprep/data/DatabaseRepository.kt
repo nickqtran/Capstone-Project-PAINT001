@@ -57,22 +57,34 @@ class DatabaseRepository(private val db: AppDatabase) {
                 House(name = name, address = address)
             ).toInt()
 
-            // common house areas
+            // common house areas (add rooms here to display in dropdown menu)
             val defaultRooms = listOf(
-                "Living Room",
-                "Kitchen",
-                "Dining Room",
+                "Basement",
+                "Bathroom 1",
+                "Bathroom 2",
+                "Bathroom 3",
+                "Bathroom 4",
                 "Bedroom 1",
                 "Bedroom 2",
-                "Master Bedroom",
-                "Bathroom",
-                "Master Bathroom",
-                "Basement",
+                "Bedroom 3",
+                "Bedroom 4",
+                "Entertainment Room",
+                "Entryway",
+                "Exercise Room",
+                "Family Room",
+                "Formal Dining",
+                "Game Room",
                 "Garage",
-                "Office",
-                "Laundry Room",
-                "Hallway",
-                "Entryway"
+                "Great Room",
+                "Hearth Room",
+                "Kitchen",
+                "Kitchen Dining",
+                "Laundry",
+                "Living Room",
+                "Master Bedroom",
+                "Mud Room",
+                "Sitting Room",
+                "Three Season Room"
             )
 
             // automatically create default rooms for the house
