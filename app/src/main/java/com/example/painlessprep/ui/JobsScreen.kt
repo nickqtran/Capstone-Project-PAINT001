@@ -2,15 +2,10 @@ package com.example.painlessprep.ui
 
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.painlessprep.viewmodel.DatabaseViewModel
-import com.example.painlessprep.data.HouseWithRooms
-
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.tooling.preview.Preview
-
-
-
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -62,6 +57,7 @@ fun JobsScreen(onMeasureHouse: () -> Unit = {}, onProjectClick: (Int) -> Unit = 
 
     // stores the new house name
     var newProjectName by remember {mutableStateOf("")}
+    var newProjectAddress by remember {mutableStateOf("")}
     
     val jobs = houses.map { houseWithRooms -> Job(
             id = houseWithRooms.house.id,
@@ -207,6 +203,7 @@ fun JobsScreen(onMeasureHouse: () -> Unit = {}, onProjectClick: (Int) -> Unit = 
         Button(
             onClick = {
                 newProjectName = ""
+                newProjectAddress = ""
                 showCreateProjectDialog = true
             },
             modifier = Modifier
@@ -256,30 +253,46 @@ fun JobsScreen(onMeasureHouse: () -> Unit = {}, onProjectClick: (Int) -> Unit = 
                 }
             },
             text = {
-                OutlinedTextField(
-                    value = newProjectName,
-                    onValueChange = { newProjectName = it },
-                    label = { Text("Project Name") },
-                    placeholder = { Text("e.g Smith's House (large blue house)") },
-                    singleLine = true
-                )
+                Column(
+                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    OutlinedTextField(
+                        value = newProjectName,
+                        onValueChange = { newProjectName = it },
+                        label = { Text("Project Name") },
+                        placeholder = { Text("e.g Smith's House (large blue house)") },
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+
+                    OutlinedTextField(
+                        value = newProjectAddress,
+                        onValueChange = { newProjectAddress = it },
+                        label = { Text("Address") },
+                        placeholder = { Text("e.g. 123 Maple Street") },
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                }
             },
             confirmButton = {
                 TextButton(
                     onClick = {
                         val name = newProjectName.trim()
+                        val address = newProjectAddress.trim()
+
                         if (name.isNotEmpty()) {
                             databaseViewModel.addHouse(
                                 name = name,
-                                address = ""
+                                address = address
                             )
-
                             searchQuery = ""
                             newProjectName = ""
+                            newProjectAddress = ""
                             showCreateProjectDialog = false
                         }
                     },
-                    enabled = newProjectName.isNotBlank()
+                    enabled = newProjectName.isNotBlank() // add "&& newProjectAddress.isNotBlank()" to enable both field requirements
                 ) {
                     Text("Create", color = PrimaryColor)
                 }
@@ -402,7 +415,7 @@ private fun BottomNavigationBar() {
         horizontalArrangement = Arrangement.SpaceEvenly
     ) {
 
-        // bottom bar navigation (no functionality yet)
+        // bottom navigation bar (no functionality yet)
         NavigationItem("▦", "Jobs", true)
         NavigationItem("▱", "Orders", false)
         NavigationItem("♙", "Account", false)

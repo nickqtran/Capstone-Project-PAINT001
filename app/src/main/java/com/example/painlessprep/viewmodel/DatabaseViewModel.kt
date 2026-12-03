@@ -32,8 +32,9 @@ class DatabaseViewModel (application: Application) : AndroidViewModel(applicatio
     }
 
     //Room Operations
-    fun addRoom(houseId: Int, roomName: String) = viewModelScope.launch {
-        DatabaseRepo.addRoom(houseId, roomName)
+    fun addRoom(houseId: Int, roomName: String, onSaved: (Int) -> Unit = {}) = viewModelScope.launch {
+        val roomId = DatabaseRepo.addRoom(houseId, roomName).toInt()    // callback to room
+        onSaved(roomId)
     }
     fun updateRoom(room: RoomEntity) = viewModelScope.launch {
         DatabaseRepo.updateRoom(room)

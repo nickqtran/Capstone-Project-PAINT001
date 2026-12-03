@@ -51,7 +51,37 @@ class DatabaseRepository(private val db: AppDatabase) {
 
     //House Operations
     suspend fun addHouse(name: String, address: String) =
-        dao.insertHouse(House(name = name, address = address))
+        db.withTransaction {
+            // create house and retrieve its ID
+            val houseId = dao.insertHouse(
+                House(name = name, address = address)
+            ).toInt()
+
+            // common house areas
+            val defaultRooms = listOf(
+                "Living Room",
+                "Kitchen",
+                "Dining Room",
+                "Bedroom 1",
+                "Bedroom 2",
+                "Master Bedroom",
+                "Bathroom",
+                "Master Bathroom",
+                "Basement",
+                "Garage",
+                "Office",
+                "Laundry Room",
+                "Hallway",
+                "Entryway"
+            )
+
+            // automatically create default rooms for the house
+            for (roomName in defaultRooms) {
+                addRoom(houseId, roomName)
+            }
+
+            houseId.toLong()
+        }
 
     suspend fun updateHouse(house: House) = dao.updateHouse(house)
     suspend fun deleteHouse(house: House) = dao.deleteHouse(house)
