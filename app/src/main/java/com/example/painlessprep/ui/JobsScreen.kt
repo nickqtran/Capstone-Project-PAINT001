@@ -26,8 +26,6 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
-// milestone 3 to do: connect to database (waiting on db)
-// add room creation within project/house
 private val BackgroundColor = Color(0xFFF0EEED)
 private val PrimaryColor = Color(0xFF002856)
 private val TextColor = Color(0xFF202124)
