@@ -143,20 +143,6 @@ fun ProjectDetailsScreen(
                             expanded = roomMenuExpanded,
                             onDismissRequest = { roomMenuExpanded = false }
                         ) {
-                            // display all available rooms
-                            currentProject.rooms.forEach { roomData ->
-                                DropdownMenuItem(
-                                    text = { Text(roomData.room.roomName) },
-                                    onClick = {                 // update selected room and close dropdown
-                                        selectedRoomId = roomData.room.id
-                                        roomMenuExpanded = false
-                                    }
-                                )
-                            }
-
-                            // separate existing rooms from add room option
-                            HorizontalDivider()
-
                             // option to create additional rooms
                             DropdownMenuItem(
                                 text = {
@@ -173,9 +159,23 @@ fun ProjectDetailsScreen(
                                     showRoomDialog = true
                                 }
                             )
+
+                            // separate add room option from existing rooms
+                            HorizontalDivider()
+
+                            // display all available rooms
+                            currentProject.rooms.forEach { roomData ->
+                                DropdownMenuItem(
+                                    text = { Text(roomData.room.roomName) },
+                                    onClick = {
+                                        // update selected room and close dropdown
+                                        selectedRoomId = roomData.room.id
+                                        roomMenuExpanded = false
+                                    }
+                                )
+                            }
                         }
                     }
-
                 }
 
                 // display rooms and corresponding windows
