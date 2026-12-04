@@ -11,7 +11,8 @@ private val LightColors = lightColorScheme(
     onPrimary = OnPrimary,
     secondary = Secondary,
     background = Background,
-    onBackground = OnBackground
+    onBackground = OnBackground,
+    outline = Primary
 )
 
 private val AppTypography = Typography().let {
