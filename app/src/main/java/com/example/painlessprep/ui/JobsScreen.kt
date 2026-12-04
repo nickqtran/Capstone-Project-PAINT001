@@ -64,7 +64,7 @@ fun JobsScreen(onMeasureHouse: () -> Unit = {}, onProjectClick: (Int) -> Unit = 
             name = houseWithRooms.house.name,
             address = houseWithRooms.house.address,
             windows = houseWithRooms.rooms.sumOf { room -> room.windows.size},
-            estimate = houseWithRooms.rooms.sumOf { room -> room.windows.sumOf { window -> PricingUtils.calculateWindowCost(window.height, window.width) } }.let{round(it * 100) / 100.0 },
+            estimate = houseWithRooms.rooms.sumOf { room -> room.windows.sumOf { window -> PricingUtils.calculateWindowCost(window.height, window.width) * window.paneAmount } }.let{round(it * 100) / 100.0 },
             status = "Draft"
     )}
 

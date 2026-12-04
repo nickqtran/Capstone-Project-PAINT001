@@ -11,5 +11,6 @@ data class WindowData(
     val name : String = "",
     val width : Double,
     val height : Double,
+    val paneAmount : Int = 1
 )
 

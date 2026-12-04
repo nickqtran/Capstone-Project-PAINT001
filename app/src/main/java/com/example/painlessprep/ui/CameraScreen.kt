@@ -20,6 +20,7 @@ import com.example.painlessprep.R
 import com.example.painlessprep.model.WindowData
 import com.example.painlessprep.viewmodel.DatabaseViewModel
 import android.widget.Toast
+import com.example.painlessprep.data.Window
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -104,9 +105,10 @@ fun CameraScreen(
                             CaptureDialogBox(
                                 width = capturedWidth,
                                 height = capturedHeight,
-                                onSave = { windowName ->
+                                panes = it.paneAmount,
+                                onSave = { windowName, paneAmount ->
                                     viewModel.isCapturingMeasurement = false
-                                    dataVm.addWindow(roomId, windowName, capturedWidth, capturedHeight) {
+                                    dataVm.addWindow(roomId, windowName, capturedWidth, capturedHeight, paneAmount) {
                                         Toast.makeText(context, "Window added!", Toast.LENGTH_SHORT).show()
                                     }
                                 },
