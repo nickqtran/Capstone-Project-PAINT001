@@ -16,8 +16,8 @@ object PricingUtils {
      * Calculates the cost.
      */
     fun calculateWindowCost(length: Double, width: Double, pricePerSquareInch: Double = DEFAULT_PRICE_PER_SQUARE_INCH): Double {
-        require(length.isFinite() && length > 0.0)
-        require(width.isFinite() && width > 0.0)
+        require(length.isFinite() && length >= 0.0)
+        require(width.isFinite() && width >= 0.0)
         require(pricePerSquareInch.isFinite() && pricePerSquareInch > 0.0)
 
         return BigDecimal.valueOf(length)
