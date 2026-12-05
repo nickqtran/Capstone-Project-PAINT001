@@ -43,8 +43,8 @@ class DatabaseViewModel (application: Application) : AndroidViewModel(applicatio
         DatabaseRepo.deleteRoom(room)
     }
     //Window operations
-    fun addWindow(roomId: Int, windowName: String, width: Double, height: Double, onSaved: () -> Unit = {}) = viewModelScope.launch {
-        DatabaseRepo.addWindow(roomId, windowName, width, height)
+    fun addWindow(roomId: Int, windowName: String, width: Double, height: Double, panes: Int, onSaved: () -> Unit = {}) = viewModelScope.launch {
+        DatabaseRepo.addWindow(roomId, windowName, width, height, panes)
         onSaved()
     }
 

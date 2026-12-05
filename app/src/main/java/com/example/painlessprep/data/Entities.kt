@@ -41,5 +41,6 @@ data class Window(
     @ColumnInfo(name = "room_id") val roomId: Int,
     @ColumnInfo(name = "window_name") val windowName: String,
     val width: Double,
-    val height: Double
+    val height: Double,
+    @ColumnInfo(name = "pane_amount") val paneAmount: Int = 1
 )

@@ -12,6 +12,7 @@ import androidx.compose.material.icons.filled.ArrowDropUp
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -19,17 +20,20 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.example.painlessprep.data.RoomEntity
+import com.example.painlessprep.data.Window
+import com.example.painlessprep.model.WindowData
 
 //Dialog box when pressing "Capture"
 @Composable
 fun CaptureDialogBox(
     width: Double,
     height: Double,
-    onSave: (windowName: String) -> Unit,
+    panes: Int,
+    onSave: (windowName: String, paneAmount: Int) -> Unit,
     onDismiss: () -> Unit
 ){
     var windowName by remember {mutableStateOf("")}
-
+    var paneInput by remember { mutableStateOf(panes.toString()) }
     AlertDialog(
         onDismissRequest = onDismiss,
         title = {Text("Save Window")},
@@ -58,6 +62,13 @@ fun CaptureDialogBox(
                         singleLine = true,
                         modifier = Modifier.weight(1f)
                     )
+                    OutlinedTextField(
+                        value = paneInput,
+                        onValueChange = { paneInput = it },
+                        label = {Text("Panes")},
+                        singleLine = true,
+                        modifier = Modifier.weight(1f)
+                    )
                 }
             }
         },
@@ -65,7 +76,7 @@ fun CaptureDialogBox(
             TextButton(
                 enabled = windowName.isNotBlank(),
                 onClick = {
-                    onSave(windowName.trim());
+                    onSave(windowName.trim(), paneInput.toIntOrNull() ?: 1)
                     onDismiss()
                 }
             ){Text("Save")}
@@ -73,15 +84,16 @@ fun CaptureDialogBox(
         dismissButton = { TextButton(onClick = onDismiss){Text("Cancel")} }
     )
 }
-@Preview(showBackground = true)
+/*@Preview(showBackground = true)
 @Composable
 private fun CaptureDialogBoxPreview(){
     MaterialTheme{
         CaptureDialogBox(
             width = 36.0,
             height = 48.0,
+            panes = 1,
             onSave = { _-> },
             onDismiss = {}
         )
     }
-}
+}*/
