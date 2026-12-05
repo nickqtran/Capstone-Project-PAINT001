@@ -17,7 +17,9 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     private val calibrationRepo = CalibrationRepository(application)
     private val measurementRepo = MeasurementRepository(application)
 
+    @Volatile
     var isCalibrating = false
+    @Volatile
     var isProcessingCalibration = false
 
     var isCapturingMeasurement = true
