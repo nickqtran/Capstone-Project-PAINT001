@@ -24,6 +24,17 @@ What this branch does is it gives a confidence value that lets users know their 
 -Now averages width/height by the last 10 captures</br>
 </br>
 We decided to work more on the UI and improving the measuring system alongside the new database system so it aligns more with what the sponsors wanted and we had time to fit it in so we completed that work </br>
+# Milestone 4 Release Notes
+-Added pricing formula to the app so it can easily be changed when we have official pricing.</br>
+-Added the prices to the UI in Project Details screen and Jobs screen. Also updates every time a measurement is added or deleted.</br>
+-Added the user interface elements the sponsor wanted (Dropdown menu, etc.)</br>
+-Added edit feature for Houses/Rooms/Windows.</br>
+-Modified code regarding measurements to help with getting better accuracy.</br>
+
+Branches to review: **window-pane-amount**</br>
+This branch lets users enter the amount of panes they have on a window. Price is also updated to reflect it. </br>
+</br>
+Other than the ability to see the pricing of measurements, we also added some user interface, database elements, and improvement of accuracy that the sponsors wanted since we talked about these features in the last meetings.
 # Group Members
 Ian Hundahl<br/>
 Thomas Nguyen<br/>
