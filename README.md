@@ -32,7 +32,7 @@ We decided to work more on the UI and improving the measuring system alongside t
 -Modified code regarding measurements to help with getting better accuracy.</br>
 
 Branches to review: **window-pane-amount**</br>
-This branch lets users enter the amount of panes they have on a window. Price is also updated to reflect it. </br>
+This branch lets users enter the amount of panes they have on a window and save it to the database. Price is also updated to reflect it. </br>
 </br>
 Other than the ability to see the pricing of measurements, we also added some user interface, database elements, and improvement of accuracy that the sponsors wanted since we talked about these features in the last meetings.
 # Group Members
