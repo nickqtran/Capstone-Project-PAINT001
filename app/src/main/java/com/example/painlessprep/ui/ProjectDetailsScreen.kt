@@ -16,6 +16,7 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.Edit
 import com.example.painlessprep.viewmodel.DatabaseViewModel
 import com.example.painlessprep.processor.PricingUtils
 import androidx.compose.material3.ExposedDropdownMenuAnchorType
@@ -41,6 +42,9 @@ fun ProjectDetailsScreen(
     var showRoomDialog by remember { mutableStateOf(false) }
     var showDeleteDialog by remember { mutableStateOf(false) }
     var roomName by remember { mutableStateOf("") }
+
+    // house rename dialog
+    var showRenameHouse by remember { mutableStateOf(false) }
 
     // room navigation dropdown
     var roomMenuExpanded by remember { mutableStateOf(false) }
@@ -98,11 +102,19 @@ fun ProjectDetailsScreen(
             ) {
                 // project name, address, and rooms
                 item {
-                    Text(
-                        text = currentProject.house.name,
-                        fontSize = 28.sp,
-                        fontWeight = FontWeight.Bold
-                    )
+                    // project name with edit button
+                    Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                        Text(
+                            text = currentProject.house.name,
+                            fontSize = 28.sp,
+                            fontWeight = FontWeight.Bold,
+                            modifier = Modifier.weight(1f, fill = false)
+                        )
+                        SmallEditButton(
+                            contentDescription = "Rename project ${currentProject.house.name}",
+                            onClick = { showRenameHouse = true }
+                        )
+                    }
 
                     if (currentProject.house.address.isNotBlank()) {
                         Text(currentProject.house.address)
@@ -188,6 +200,7 @@ fun ProjectDetailsScreen(
                 ) { roomData ->
                     // each room manages its own deletion
                     var confirmRoomDelete by remember { mutableStateOf(false) }
+                    var showRenameRoom by remember { mutableStateOf(false) }
 
                     Card(
                         modifier = Modifier.fillMaxWidth(),
@@ -206,12 +219,21 @@ fun ProjectDetailsScreen(
                                 horizontalArrangement = Arrangement.SpaceBetween,
                                 verticalAlignment = androidx.compose.ui.Alignment.CenterVertically
                             ) {
-                                Text(
-                                    text = roomData.room.roomName,
-                                    fontSize = 20.sp,
-                                    fontWeight = FontWeight.Bold,
-                                    modifier = Modifier.weight(1f)
-                                )
+                                Row(
+                                    modifier = Modifier.weight(1f),
+                                    verticalAlignment = androidx.compose.ui.Alignment.CenterVertically
+                                ) {
+                                    Text(
+                                        text = roomData.room.roomName,
+                                        fontSize = 20.sp,
+                                        fontWeight = FontWeight.Bold,
+                                        modifier = Modifier.weight(1f, fill = false)
+                                    )
+                                    SmallEditButton(
+                                        contentDescription = "Rename room ${roomData.room.roomName}",
+                                        onClick = { showRenameRoom = true }
+                                    )
+                                }
                                 IconButton(onClick = { confirmRoomDelete = true }) {
                                     Icon(
                                         imageVector = Icons.Filled.Delete,
@@ -230,6 +252,7 @@ fun ProjectDetailsScreen(
                             roomData.windows.forEach { window ->
                                 key(window.id) {
                                     var confirmWindowDelete by remember { mutableStateOf(false) }
+                                    var showRenameWindow by remember { mutableStateOf(false) }
                                     HorizontalDivider()
 
                                     // window name and deletion
@@ -238,11 +261,20 @@ fun ProjectDetailsScreen(
                                         horizontalArrangement = Arrangement.SpaceBetween,
                                         verticalAlignment = androidx.compose.ui.Alignment.CenterVertically
                                     ) {
-                                        Text(
-                                            text = window.windowName,
-                                            fontWeight = FontWeight.Medium,
-                                            modifier = Modifier.weight(1f)
-                                        )
+                                        Row(
+                                            modifier = Modifier.weight(1f),
+                                            verticalAlignment = androidx.compose.ui.Alignment.CenterVertically
+                                        ) {
+                                            Text(
+                                                text = window.windowName,
+                                                fontWeight = FontWeight.Medium,
+                                                modifier = Modifier.weight(1f, fill = false)
+                                            )
+                                            SmallEditButton(
+                                                contentDescription = "Rename window ${window.windowName}",
+                                                onClick = { showRenameWindow = true }
+                                            )
+                                        }
                                         IconButton(onClick = { confirmWindowDelete = true }) {
                                             Icon(
                                                 imageVector = Icons.Filled.Delete,
@@ -263,6 +295,19 @@ fun ProjectDetailsScreen(
                                         fontSize = 14.sp,
                                         color = Color.Gray
                                     )
+
+                                    if (showRenameWindow) {
+                                        RenameDialog(
+                                            title = "Rename Window",
+                                            label = "Window Name",
+                                            currentName = window.windowName,
+                                            onConfirm = { newName ->
+                                                databaseViewModel.updateWindow(window.copy(windowName = newName))
+                                                showRenameWindow = false
+                                            },
+                                            onDismiss = { showRenameWindow = false }
+                                        )
+                                    }
 
                                     if (confirmWindowDelete) {
                                         ConfirmDeleteDialog(
@@ -288,6 +333,19 @@ fun ProjectDetailsScreen(
                                 Text("+ Add Window")
                             }
                         }
+                    }
+
+                    if (showRenameRoom) {
+                        RenameDialog(
+                            title = "Rename Room",
+                            label = "Room Name",
+                            currentName = roomData.room.roomName,
+                            onConfirm = { newName ->
+                                databaseViewModel.updateRoom(roomData.room.copy(roomName = newName))
+                                showRenameRoom = false
+                            },
+                            onDismiss = { showRenameRoom = false }
+                        )
                     }
 
                     if (confirmRoomDelete) {
@@ -359,6 +417,21 @@ fun ProjectDetailsScreen(
         )
     }
 
+    // dialog for renaming the project
+    if (showRenameHouse && project != null) {
+        val houseToRename = project!!.house
+        RenameDialog(
+            title = "Rename Project",
+            label = "Project Name",
+            currentName = houseToRename.name,
+            onConfirm = { newName ->
+                databaseViewModel.updateHouse(houseToRename.copy(name = newName))
+                showRenameHouse = false
+            },
+            onDismiss = { showRenameHouse = false }
+        )
+    }
+
     // confirmation dialog for project deletion
     if (showDeleteDialog && project != null) {
         val houseToDelete = project!!.house
@@ -418,6 +491,64 @@ private fun ConfirmDeleteDialog(
         confirmButton = {
             TextButton(onClick = onConfirm) {
                 Text("Delete", color = Color.Red)
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) { Text("Cancel") }
+        }
+    )
+}
+
+// small pencil button shown next to a project, room, or window name
+@Composable
+private fun SmallEditButton(
+    contentDescription: String,
+    onClick: () -> Unit
+) {
+    IconButton(
+        onClick = onClick,
+        modifier = Modifier.size(32.dp)
+    ) {
+        Icon(
+            imageVector = Icons.Filled.Edit,
+            contentDescription = contentDescription,
+            tint = Color.Gray,
+            modifier = Modifier.size(18.dp)
+        )
+    }
+}
+
+// dialog for renaming a project/room/window, pre-filled with the current name
+@Composable
+private fun RenameDialog(
+    title: String,
+    label: String,
+    currentName: String,
+    onConfirm: (String) -> Unit,
+    onDismiss: () -> Unit
+) {
+    var newName by rememberSaveable(currentName) { mutableStateOf(currentName) }
+    val trimmed = newName.trim()
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(title) },
+        text = {
+            OutlinedTextField(
+                value = newName,
+                onValueChange = { newName = it },
+                label = { Text(label) },
+                singleLine = true,
+                modifier = Modifier.fillMaxWidth()
+            )
+        },
+        confirmButton = {
+            TextButton(
+                // can't save an empty name or an unchanged one
+                enabled = trimmed.isNotEmpty() && trimmed != currentName,
+                onClick = { onConfirm(trimmed) }
+            ) {
+                Text("Save", color = PrimaryColor)
             }
         },
         dismissButton = {
