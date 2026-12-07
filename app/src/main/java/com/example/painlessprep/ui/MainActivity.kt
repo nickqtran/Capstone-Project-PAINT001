@@ -412,6 +412,6 @@ class MainActivity : AppCompatActivity(), CameraBridgeViewBase.CvCameraViewListe
     private fun captureMeasurement(widthVal: Double, heightVal: Double):WindowData {
         val width32nds = openCVProcessor.decimalTo32nds(widthVal).toDoubleOrNull() ?: 0.0
         val height32nds = openCVProcessor.decimalTo32nds(heightVal).toDoubleOrNull() ?: 0.0
-        return WindowData(width = width32nds, height = height32nds)
+        return WindowData(width = width32nds, height = height32nds, paneAmount = 1)
     }
 }

@@ -11,7 +11,7 @@ class DatabaseRepository(private val db: AppDatabase) {
         dao.resetIdCounters()
         val samples = listOf(
             Triple("House 1", "123 A Street", listOf(
-                "Room 1" to listOf(Triple("Window 1", 1.0, 1.0), Triple("Window 1.1", 1.0, 1.0)),
+                "Room 1" to listOf(Triple("Window 1", 1.0, 1.0,), Triple("Window 1.1", 1.0, 1.0)),
                 "Room 2" to listOf(Triple("Window 2", 1.0, 1.0))
             )),
             Triple("House 2", "456 B Street", listOf(
@@ -106,9 +106,9 @@ class DatabaseRepository(private val db: AppDatabase) {
 
     //Window operations
 
-    suspend fun addWindow(roomId: Int, windowName: String, width: Double, height: Double) =
+    suspend fun addWindow(roomId: Int, windowName: String, width: Double, height: Double, paneAmount: Int) =
         db.withTransaction {
-            dao.insertWindow(Window(roomId = roomId, windowName = windowName, width = width, height = height))
+            dao.insertWindow(Window(roomId = roomId, windowName = windowName, width = width, height = height, paneAmount = paneAmount))
             dao.setWindowCount(roomId,dao.countWindows(roomId))
         }
     suspend fun updateWindow(window: Window) = dao.updateWindow(window)

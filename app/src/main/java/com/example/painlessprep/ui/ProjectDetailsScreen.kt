@@ -285,13 +285,13 @@ fun ProjectDetailsScreen(
                                     }
 
                                     Text(
-                                        text = "Width: ${window.width} | Height: ${window.height}",
+                                        text = "Width: ${window.width} | Height: ${window.height} | Pane Amount: ${window.paneAmount}",
                                         fontSize = 14.sp,
                                         color = Color.Gray
                                     )
 
                                     Text(
-                                        text = "Estimated Price: $${PricingUtils.calculateWindowCost(window.height, window.width)}",
+                                        text = "Estimated Price: $${PricingUtils.calculateWindowCost(window.height, window.width) * window.paneAmount}",
                                         fontSize = 14.sp,
                                         color = Color.Gray
                                     )
