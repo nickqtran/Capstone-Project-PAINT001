@@ -3,11 +3,8 @@ package com.example.painlessprep.ui
 import android.Manifest
 import android.content.pm.PackageManager
 import android.os.Bundle
-import android.text.InputType
 import android.view.SurfaceView
 import android.view.ViewGroup
-import android.widget.EditText
-import android.widget.LinearLayout
 import android.widget.Toast
 import androidx.activity.compose.setContent
 import androidx.compose.runtime.DisposableEffect
@@ -20,7 +17,6 @@ import androidx.core.app.ActivityCompat
 import androidx.core.content.ContextCompat
 import com.example.painlessprep.model.WindowData
 import com.example.painlessprep.processor.OpenCVProcessor
-import com.example.painlessprep.processor.ProcessorInfo
 import com.example.painlessprep.viewmodel.DatabaseViewModel
 import com.example.painlessprep.viewmodel.MainViewModel
 import org.opencv.android.CameraBridgeViewBase
@@ -29,6 +25,15 @@ import org.opencv.android.OpenCVLoader
 import org.opencv.core.*
 import com.example.painlessprep.ui.theme.PainlessPrepTheme
 
+/**
+ * Main Activity host for the PainlessPrep application.
+ *
+ * Responsibilities:
+ * - Initializes OpenCV native runtime libraries.
+ * - Hosts Jetpack Compose navigation via [AppNavHost].
+ * - Implements OpenCV's [CameraBridgeViewBase.CvCameraViewListener2] to process camera frames in real time.
+ * - Handles camera runtime permissions and feeds frames to [OpenCVProcessor] for calibration and measurement.
+ */
 class MainActivity : AppCompatActivity(), CameraBridgeViewBase.CvCameraViewListener2 {
 
     private var cameraView: JavaCameraView? = null
@@ -91,8 +96,7 @@ class MainActivity : AppCompatActivity(), CameraBridgeViewBase.CvCameraViewListe
                                     if (ContextCompat.checkSelfPermission(
                                             context,
                                             Manifest.permission.CAMERA
-                                        )
-                                        == PackageManager.PERMISSION_GRANTED
+                                        ) == PackageManager.PERMISSION_GRANTED
                                     ) {
                                         setCameraPermissionGranted()
                                         enableView()
@@ -103,11 +107,12 @@ class MainActivity : AppCompatActivity(), CameraBridgeViewBase.CvCameraViewListe
                     }
                 )
             }
-
-            //checkCameraPermission()
         }
     }
 
+    /**
+     * Checks whether camera permission is granted, and requests it if not.
+     */
     private fun checkCameraPermission() {
         if (ContextCompat.checkSelfPermission(this, Manifest.permission.CAMERA)
             != PackageManager.PERMISSION_GRANTED
@@ -152,6 +157,16 @@ class MainActivity : AppCompatActivity(), CameraBridgeViewBase.CvCameraViewListe
     override fun onCameraViewStarted(width: Int, height: Int) {}
     override fun onCameraViewStopped() {}
 
+    /**
+     * Callback triggered by OpenCV [JavaCameraView] on every new camera frame.
+     *
+     * Depending on application state:
+     * - If [MainViewModel.isCalibrating] is true: collects distinct and sharp chessboard views for calibration.
+     * - If [MainViewModel.isCapturingMeasurement] is true: processes ArUco markers to measure window dimensions.
+     *
+     * @param inputFrame Frame wrapper providing RGBA and grayscale representations.
+     * @return Processed RGBA frame to display on screen.
+     */
     override fun onCameraFrame(inputFrame: CameraBridgeViewBase.CvCameraViewFrame): Mat {
         val rgba = inputFrame.rgba()
         val gray = inputFrame.gray()
@@ -169,7 +184,7 @@ class MainActivity : AppCompatActivity(), CameraBridgeViewBase.CvCameraViewListe
 
             if (corners != null) {
                 // Only collect image once a second
-                var enoughTimeElapsed = currentTime - lastCaptureTime > 1000;
+                val enoughTimeElapsed = currentTime - lastCaptureTime > 1000
 
                 val isDistinctFrame = enoughTimeElapsed && openCVProcessor.isDistinctCalibrationFrame(corners, viewModel.collectedImagePoints, imageSize)
                 val isSharpFrame = isDistinctFrame && openCVProcessor.isSharpCalibrationFrame(gray)
@@ -197,8 +212,7 @@ class MainActivity : AppCompatActivity(), CameraBridgeViewBase.CvCameraViewListe
                     viewModel.collectedImagePoints.add(corners)
                     viewModel.collectedObjectPoints.add(objPoints)
 
-                    val collectedFrames =
-                        viewModel.collectedObjectPoints.size
+                    val collectedFrames = viewModel.collectedObjectPoints.size
 
                     runOnUiThread {
                         Toast.makeText(
@@ -209,20 +223,17 @@ class MainActivity : AppCompatActivity(), CameraBridgeViewBase.CvCameraViewListe
                     }
 
                     if (collectedFrames >= requiredFrames) {
-
                         viewModel.isCalibrating = false
                         viewModel.isProcessingCalibration = true
 
                         // Create independent copies for the calibration thread.
-                        val objectPointsSnapshot =
-                            viewModel.collectedObjectPoints.map {
-                                MatOfPoint3f(*it.toArray())
-                            }
+                        val objectPointsSnapshot = viewModel.collectedObjectPoints.map {
+                            MatOfPoint3f(*it.toArray())
+                        }
 
-                        val imagePointsSnapshot =
-                            viewModel.collectedImagePoints.map {
-                                MatOfPoint2f(*it.toArray())
-                            }
+                        val imagePointsSnapshot = viewModel.collectedImagePoints.map {
+                            MatOfPoint2f(*it.toArray())
+                        }
 
                         Thread {
                             runCalibrationTask(
@@ -237,41 +248,35 @@ class MainActivity : AppCompatActivity(), CameraBridgeViewBase.CvCameraViewListe
                     corners.release()
                 }
             }
-        } else if (viewModel.isCapturingMeasurement){
-                lastCvProcessTime = currentTime
-                viewModel.info = openCVProcessor.processArucoFrame(gray, rgba, cameraMatrix, distortionCoeffs)
+        } else if (viewModel.isCapturingMeasurement) {
+            lastCvProcessTime = currentTime
+            viewModel.info = openCVProcessor.processArucoFrame(gray, rgba, cameraMatrix, distortionCoeffs)
         }
         return rgba
     }
 
+    /**
+     * Background task to calculate camera calibration intrinsics from collected calibration frames.
+     *
+     * @param imageSize Resolution of calibration frames.
+     * @param objectPoints List of 3D physical coordinates of chessboard corners.
+     * @param imagePoints List of 2D detected image coordinates of chessboard corners.
+     */
     private fun runCalibrationTask(
         imageSize: Size,
         objectPoints: List<MatOfPoint3f>,
         imagePoints: List<MatOfPoint2f>
     ) {
-
-        val cameraMatrix = Mat.eye(
-            3,
-            3,
-            CvType.CV_64F
-        )
-
+        val cameraMatrix = Mat.eye(3, 3, CvType.CV_64F)
         val distortionCoeffs = Mat()
-
         val rvecs = mutableListOf<Mat>()
         val tvecs = mutableListOf<Mat>()
 
         var calibrationSaved = false
 
         try {
-
-            val objectPointCast = objectPoints.map {
-                it as Mat
-            }
-
-            val imagePointCast = imagePoints.map {
-                it as Mat
-            }
+            val objectPointCast = objectPoints.map { it as Mat }
+            val imagePointCast = imagePoints.map { it as Mat }
 
             val rms = openCVProcessor.runCalibration(
                 objectPointCast,
@@ -291,27 +296,21 @@ class MainActivity : AppCompatActivity(), CameraBridgeViewBase.CvCameraViewListe
             )
 
             if (!isValid) {
-                throw IllegalStateException(
-                    "Invalid calibration result"
-                )
+                throw IllegalStateException("Invalid calibration result")
             }
 
-            val perViewErrors =
-                openCVProcessor.calculatePerViewErrors(
-                    objectPoints,
-                    imagePoints,
-                    cameraMatrix,
-                    distortionCoeffs,
-                    rvecs,
-                    tvecs
-                )
+            openCVProcessor.calculatePerViewErrors(
+                objectPoints,
+                imagePoints,
+                cameraMatrix,
+                distortionCoeffs,
+                rvecs,
+                tvecs
+            )
 
             // Save calibration on the UI thread.
-
             runOnUiThread {
-
                 try {
-
                     viewModel.saveNewCalibration(
                         cameraMatrix,
                         distortionCoeffs,
@@ -325,25 +324,18 @@ class MainActivity : AppCompatActivity(), CameraBridgeViewBase.CvCameraViewListe
                     ).show()
 
                 } catch (e: Exception) {
-
                     cameraMatrix.release()
                     distortionCoeffs.release()
-
                 } finally {
                     viewModel.isProcessingCalibration = false
                 }
             }
 
-            // Ownership of these matrices has been handed
-            // to the UI callback / ViewModel.
             calibrationSaved = true
 
         } catch (e: Exception) {
-
             runOnUiThread {
-
                 viewModel.isProcessingCalibration = false
-
                 Toast.makeText(
                     this,
                     "Calibration Failed: ${e.message}",
@@ -352,7 +344,6 @@ class MainActivity : AppCompatActivity(), CameraBridgeViewBase.CvCameraViewListe
             }
 
         } finally {
-
             rvecs.forEach { it.release() }
             tvecs.forEach { it.release() }
 
@@ -366,6 +357,9 @@ class MainActivity : AppCompatActivity(), CameraBridgeViewBase.CvCameraViewListe
         }
     }
 
+    /**
+     * Prompts the user with instructions before beginning chessboard camera calibration.
+     */
     private fun promptCalibration() {
         val builder = AlertDialog.Builder(this)
         builder.setTitle("Calibration Instructions")
@@ -392,6 +386,9 @@ class MainActivity : AppCompatActivity(), CameraBridgeViewBase.CvCameraViewListe
         builder.create().show()
     }
 
+    /**
+     * Displays a dialog showing step-by-step instructions on how to use the app.
+     */
     private fun showInfoCard() {
         val builder = AlertDialog.Builder(this)
         builder.setTitle("Using The App")
@@ -409,7 +406,14 @@ class MainActivity : AppCompatActivity(), CameraBridgeViewBase.CvCameraViewListe
         builder.create().show()
     }
 
-    private fun captureMeasurement(widthVal: Double, heightVal: Double):WindowData {
+    /**
+     * Formats width and height values in 32nds of an inch and constructs a [WindowData] model.
+     *
+     * @param widthVal Width in inches.
+     * @param heightVal Height in inches.
+     * @return [WindowData] container with formatted 1/32nd-inch measurements.
+     */
+    private fun captureMeasurement(widthVal: Double, heightVal: Double): WindowData {
         val width32nds = openCVProcessor.decimalTo32nds(widthVal).toDoubleOrNull() ?: 0.0
         val height32nds = openCVProcessor.decimalTo32nds(heightVal).toDoubleOrNull() ?: 0.0
         return WindowData(width = width32nds, height = height32nds, paneAmount = 1)
