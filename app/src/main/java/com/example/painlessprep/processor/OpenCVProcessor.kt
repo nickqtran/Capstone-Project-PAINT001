@@ -15,15 +15,28 @@ import kotlin.math.pow
 import kotlin.math.roundToInt
 import kotlin.math.sqrt
 
+/**
+ * Container interface for processing results extracted from camera frames.
+ */
 interface ProcessorInfo {
+    /** Formatted width string in inches and 32nds (e.g., 32 12/32"). */
     var widthString: String
+
+    /** Formatted height string in inches and 32nds (e.g., 48 16/32"). */
     var heightString: String
+
+    /** Geometric confidence rating (0.0 to 1.0) of the macro rectangle layout formed by ArUco markers. */
     var squareConfidence: Double
+
+    /** Map linking each detected marker ID to its individual tracking confidence rating (0.0 to 1.0). */
     var markerConfidence: Map<Int, Double>
+
+    /** Numeric width measurement in inches. */
     var width: Double
+
+    /** Numeric height measurement in inches. */
     var height: Double
 }
-
 
 private const val MARKER_SIZE_INCHES = 2.0
 private const val BORDER_SIZE_INCHES = 0.25
@@ -34,8 +47,14 @@ private const val MARKER_ASSEMBLY_SIZE_INCHES =
 private const val MARKER_CENTER_OFFSET_INCHES =
     MARKER_ASSEMBLY_SIZE_INCHES / 2.0
 
-
-
+/**
+ * OpenCV computer vision processor handling camera calibration and ArUco marker pose estimation.
+ *
+ * Provides functionality for:
+ * 1. Camera calibration using chessboard pattern detection and parameter estimation.
+ * 2. Real-time ArUco marker detection, sub-pixel corner refinement, and 3D pose estimation ([Calib3d.solvePnP]).
+ * 3. Spatial geometry verification and marker tracking confidence evaluation.
+ */
 class OpenCVProcessor {
 
     private val dictionary by lazy { Objdetect.getPredefinedDictionary(Objdetect.DICT_4X4_50) }
@@ -50,19 +69,26 @@ class OpenCVProcessor {
     private val arucoDetector by lazy { ArucoDetector(dictionary, parameters) }
 
     private val WARN_SCALAR = Scalar(255.0, 255.0, 0.0)
-
     private val GOOD_SCALAR = Scalar(0.0, 255.0, 0.0)
 
     private val widthHistory = ArrayDeque<Double>()
     private val heightHistory = ArrayDeque<Double>()
     private val maxHistorySize = 15
 
-
+    /**
+     * Resets the window history buffer for width and height measurements.
+     */
     fun resetHistory() {
         widthHistory.clear()
         heightHistory.clear()
     }
 
+    /**
+     * Computes the median value of a list of measurements to filter out transient tracking noise.
+     *
+     * @param history List of recent numerical values.
+     * @return The median value, or 0.0 if the history is empty.
+     */
     private fun computeFilteredValue(history: List<Double>): Double {
         if (history.isEmpty()) return 0.0
         val sorted = history.sorted()
@@ -74,17 +100,22 @@ class OpenCVProcessor {
         }
     }
 
+    /**
+     * Evaluates image sharpness using the variance of the Laplacian operator to reject blurry calibration frames.
+     *
+     * @param gray Grayscale camera image [Mat].
+     * @param minSharpness Minimum variance threshold required for acceptance.
+     * @return True if the image sharpness meets or exceeds [minSharpness].
+     */
     fun isSharpCalibrationFrame(
         gray: Mat,
         minSharpness: Double = 100.0
     ): Boolean {
-
         val laplacian = Mat()
         val mean = MatOfDouble()
         val stdDev = MatOfDouble()
 
         try {
-
             Imgproc.Laplacian(
                 gray,
                 laplacian,
@@ -98,15 +129,9 @@ class OpenCVProcessor {
             )
 
             val standardDeviation = stdDev.toArray()[0]
+            val sharpness = standardDeviation * standardDeviation
 
-            val sharpness =
-                standardDeviation * standardDeviation
-
-            Log.d(
-                "Calibration",
-                "Frame sharpness: $sharpness"
-            )
-
+            Log.d("Calibration", "Frame sharpness: $sharpness")
             return sharpness >= minSharpness
 
         } finally {
@@ -116,20 +141,26 @@ class OpenCVProcessor {
         }
     }
 
+    /**
+     * Validates camera calibration matrices to ensure parameters fall within physically realistic bounds.
+     *
+     * @param cameraMatrix Computed 3x3 camera matrix.
+     * @param distortionCoeffs Distortion coefficients matrix.
+     * @param rms Root Mean Square reprojection error.
+     * @param imageSize Dimensions of the calibration image frame.
+     * @return True if the calibration parameters are valid and non-degenerate.
+     */
     fun isValidCalibration(
         cameraMatrix: Mat,
         distortionCoeffs: Mat,
         rms: Double,
         imageSize: Size
     ): Boolean {
-
         if (!rms.isFinite() || rms < 0.0) {
             return false
         }
 
-        if (cameraMatrix.rows() != 3 ||
-            cameraMatrix.cols() != 3
-        ) {
+        if (cameraMatrix.rows() != 3 || cameraMatrix.cols() != 3) {
             return false
         }
 
@@ -137,15 +168,12 @@ class OpenCVProcessor {
             return false
         }
 
-        if (!Core.checkRange(cameraMatrix) ||
-            !Core.checkRange(distortionCoeffs)
-        ) {
+        if (!Core.checkRange(cameraMatrix) || !Core.checkRange(distortionCoeffs)) {
             return false
         }
 
         val fx = cameraMatrix.get(0, 0)[0]
         val fy = cameraMatrix.get(1, 1)[0]
-
         val cx = cameraMatrix.get(0, 2)[0]
         val cy = cameraMatrix.get(1, 2)[0]
 
@@ -157,29 +185,31 @@ class OpenCVProcessor {
                 cy <= imageSize.height
     }
 
+    /**
+     * Checks if a calibration frame is sufficiently distinct from previously collected frames
+     * to prevent redundant poses from skewing the calibration.
+     *
+     * @param corners Detected chessboard corners for the current frame.
+     * @param previousFrames List of corner arrays from previously collected frames.
+     * @param imageSize Frame dimensions.
+     * @param minDifferenceRatio Minimum ratio of frame diagonal required for spatial distinction.
+     * @return True if the current frame provides a new camera pose perspective.
+     */
     fun isDistinctCalibrationFrame(
         corners: MatOfPoint2f,
         previousFrames: List<MatOfPoint2f>,
         imageSize: Size,
         minDifferenceRatio: Double = 0.03
     ): Boolean {
-
         if (previousFrames.isEmpty()) {
             return true
         }
 
         val currentPoints = corners.toArray()
-
-        val imageDiagonal = hypot(
-            imageSize.width,
-            imageSize.height
-        )
-
-        val minDifference =
-            imageDiagonal * minDifferenceRatio
+        val imageDiagonal = hypot(imageSize.width, imageSize.height)
+        val minDifference = imageDiagonal * minDifferenceRatio
 
         for (previousFrame in previousFrames) {
-
             val previousPoints = previousFrame.toArray()
 
             if (currentPoints.size != previousPoints.size) {
@@ -190,25 +220,19 @@ class OpenCVProcessor {
             var reversedDistance = 0.0
 
             for (i in currentPoints.indices) {
-
                 totalDistance += hypot(
                     currentPoints[i].x - previousPoints[i].x,
                     currentPoints[i].y - previousPoints[i].y
                 )
 
-                val reversedPoint =
-                    previousPoints[previousPoints.lastIndex - i]
-
+                val reversedPoint = previousPoints[previousPoints.lastIndex - i]
                 reversedDistance += hypot(
                     currentPoints[i].x - reversedPoint.x,
                     currentPoints[i].y - reversedPoint.y
                 )
             }
 
-            val averageDistance = minOf(
-                totalDistance,
-                reversedDistance
-            ) / currentPoints.size
+            val averageDistance = minOf(totalDistance, reversedDistance) / currentPoints.size
 
             if (averageDistance < minDifference) {
                 return false
@@ -218,6 +242,17 @@ class OpenCVProcessor {
         return true
     }
 
+    /**
+     * Calculates the per-view reprojection error across all captured calibration views.
+     *
+     * @param objectPoints List of 3D chessboard corner coordinates.
+     * @param imagePoints List of detected 2D corner image coordinates.
+     * @param cameraMatrix Camera intrinsic matrix.
+     * @param distortionCoeffs Camera distortion coefficients.
+     * @param rvecs Rotation vectors per view.
+     * @param tvecs Translation vectors per view.
+     * @return List of RMS reprojection errors for each calibration view.
+     */
     fun calculatePerViewErrors(
         objectPoints: List<MatOfPoint3f>,
         imagePoints: List<MatOfPoint2f>,
@@ -226,19 +261,14 @@ class OpenCVProcessor {
         rvecs: List<Mat>,
         tvecs: List<Mat>
     ): List<Double> {
-
         val errors = mutableListOf<Double>()
-
         val distCoeffs = MatOfDouble(distortionCoeffs)
 
         try {
-
             for (i in objectPoints.indices) {
-
                 val projectedPoints = MatOfPoint2f()
 
                 try {
-
                     Calib3d.projectPoints(
                         objectPoints[i],
                         rvecs[i],
@@ -254,9 +284,7 @@ class OpenCVProcessor {
                         Core.NORM_L2
                     )
 
-                    val pointCount =
-                        objectPoints[i].total().toDouble()
-
+                    val pointCount = objectPoints[i].total().toDouble()
                     val rms = error / sqrt(pointCount)
 
                     errors.add(rms)
@@ -273,6 +301,18 @@ class OpenCVProcessor {
         }
     }
 
+    /**
+     * Runs camera calibration using collected 3D object points and 2D image points.
+     *
+     * @param objectPointCast List of 3D object points [Mat].
+     * @param imagePointCast List of 2D image points [Mat].
+     * @param imageSize Dimensions of the camera frame.
+     * @param cameraMatrix Output matrix for camera intrinsics.
+     * @param distortionCoeffs Output matrix for distortion coefficients.
+     * @param rvecs Output list for rotation vectors per view.
+     * @param tvecs Output list for translation vectors per view.
+     * @return Overall Root Mean Square (RMS) reprojection error in pixels.
+     */
     fun runCalibration(
         objectPointCast: List<Mat>,
         imagePointCast: List<Mat>,
@@ -282,9 +322,7 @@ class OpenCVProcessor {
         rvecs: MutableList<Mat>,
         tvecs: MutableList<Mat>
     ): Double {
-
         val flags = 0
-
         val criteria = TermCriteria(
             TermCriteria.EPS or TermCriteria.MAX_ITER,
             100,
@@ -304,6 +342,14 @@ class OpenCVProcessor {
         )
     }
 
+    /**
+     * Processes a single camera frame during calibration, detecting chessboard corners if present.
+     *
+     * @param gray Grayscale camera frame.
+     * @param rgba Color camera frame for drawing corner overlays.
+     * @param boardSize Inner corner dimensions of the chessboard (e.g., 9x6).
+     * @return Detected 2D corner points if the chessboard was found, or null otherwise.
+     */
     fun processCalibrationFrame(
         gray: Mat,
         rgba: Mat,
@@ -311,10 +357,9 @@ class OpenCVProcessor {
     ): MatOfPoint2f? {
         val corners = MatOfPoint2f()
 
-        val flags =
-            Calib3d.CALIB_CB_NORMALIZE_IMAGE or
-                    Calib3d.CALIB_CB_EXHAUSTIVE or
-                    Calib3d.CALIB_CB_ACCURACY
+        val flags = Calib3d.CALIB_CB_NORMALIZE_IMAGE or
+                Calib3d.CALIB_CB_EXHAUSTIVE or
+                Calib3d.CALIB_CB_ACCURACY
 
         val foundBoard = Calib3d.findChessboardCornersSB(
             gray,
@@ -338,10 +383,13 @@ class OpenCVProcessor {
         return corners
     }
 
-
     /**
      * Calculates a tracking confidence rating for a rectangular framework formed by 3 ArUco markers.
-     * Automatically identifies the layout orientation and handles uneven width/height variations.
+     * Automatically identifies the layout orientation and verifies orthogonality and perspective constraints.
+     *
+     * @param corners List of detected ArUco marker corners.
+     * @param ids Mat containing detected marker IDs.
+     * @return Structural confidence rating between 0.0 (invalid/collinear) and 1.0 (perfect right-angle layout).
      */
     fun evaluateDynamicRectangleConfidence(
         corners: List<Mat>,
@@ -411,37 +459,33 @@ class OpenCVProcessor {
 
         // smooth out confidence
         val confidence = max(0.0, (varianceRatio - 0.5) * 2.0)
-
         return Math.round(confidence * 100.0) / 100.0
     }
 
-
     /**
-     * Calculates a custom confidence score for detected ArUco markers.
+     * Calculates a tracking confidence score for individual detected ArUco markers based on reprojection error and squareness symmetry.
      *
-     * @param corners List of detected marker corners from ArUco detection.
-     * @param ids Mat containing the IDs of the detected markers.
-     * @param rvecs Mat containing rotation vectors (from estimatePoseSingleMarkers).
-     * @param tvecs Mat containing translation vectors (from estimatePoseSingleMarkers).
+     * @param corners List of detected marker corners.
+     * @param ids Mat containing detected marker IDs.
+     * @param rvecs Rotation vectors per marker.
+     * @param tvecs Translation vectors per marker.
      * @param cameraMatrix Camera intrinsic matrix.
      * @param distCoeffs Camera distortion coefficients.
-     * @param markerLength The physical length of the marker side (e.g., 0.05 meters).
-     * @return A map linking Marker ID to a confidence rating between 0.0 (poor) and 1.0 (perfect).
+     * @param markerLength Physical length of the marker side in meters.
+     * @return Map linking Marker ID to confidence score (0.0 to 1.0).
      */
     fun calculateConfidence(
         corners: List<Mat>,
         ids: Mat,
-        rvecs: List<Pair<Int,Mat>>,
-        tvecs: List<Pair<Int,Mat>>,
+        rvecs: List<Pair<Int, Mat>>,
+        tvecs: List<Pair<Int, Mat>>,
         cameraMatrix: Mat,
         distCoeffs: MatOfDouble,
         markerLength: Double = 0.0508
     ): Map<Int, Double> {
-
         val confidenceScores = HashMap<Int, Double>()
         if (ids.empty() || corners.isEmpty()) return confidenceScores
 
-        // Define 3D coordinates of a standard square marker centered at its origin
         val halfLength = markerLength / 2.0
         val objPointsMat = MatOfPoint3f(
             Point3(-halfLength, halfLength, 0.0),
@@ -455,19 +499,15 @@ class OpenCVProcessor {
 
         val totalMarkers = ids.rows()
         for (i in 0 until totalMarkers) {
-            // Extract Marker ID
             val markerId = ids.get(i, 0)[0].toInt()
 
-            // Extract individual rvec and tvec rows for this marker
             val rvec = rvecMap[markerId] ?: continue
             val tvec = tvecMap[markerId] ?: continue
 
-            // Extract 2D detected corners for the current marker
             val markerCornersMat = MatOfPoint2f()
             corners[i].convertTo(markerCornersMat, CvType.CV_32F)
             val cornerPoints = markerCornersMat.toArray()
 
-            // 1. Calculate Reprojection Error
             val projectedPointsMat = MatOfPoint2f()
             Calib3d.projectPoints(objPointsMat, rvec, tvec, cameraMatrix, distCoeffs, projectedPointsMat)
             val projectedPoints = projectedPointsMat.toArray()
@@ -479,27 +519,19 @@ class OpenCVProcessor {
             }
             val meanReprojError = totalReprojError / 4.0
 
-            // 2. Geometric Squareness Check (Side Length Consistency)
             val sides = DoubleArray(4)
             sides[0] = Core.norm(MatOfPoint2f(cornerPoints[0]), MatOfPoint2f(cornerPoints[1]))
             sides[1] = Core.norm(MatOfPoint2f(cornerPoints[1]), MatOfPoint2f(cornerPoints[2]))
             sides[2] = Core.norm(MatOfPoint2f(cornerPoints[2]), MatOfPoint2f(cornerPoints[3]))
             sides[3] = Core.norm(MatOfPoint2f(cornerPoints[3]), MatOfPoint2f(cornerPoints[0]))
 
-            // Calculate variance of side lengths
             val avgSideLength = sides.average()
             val sideVariance = sides.map { (it - avgSideLength).pow(2) }.average()
 
-            // 3. Compile Rating (Scale scores cleanly between 0.0 and 1.0)
-            // Penalize geometry if sides vary significantly relative to overall marker size
             val geomScore = max(0.0, 1.0 - (sideVariance / avgSideLength.pow(2)))
-            // Penalize reprojection heavily if average error exceeds 5.0 pixels
             val reprojScore = max(0.0, 1.0 - (meanReprojError / 5.0))
 
-            // Weighted final confidence (60% alignment, 40% geometry)
             val finalConfidence = (geomScore * 0.4) + (reprojScore * 0.6)
-
-            // Round to 2 decimal places
             confidenceScores[markerId] = Math.round(finalConfidence * 100.0) / 100.0
 
             markerCornersMat.release()
@@ -510,6 +542,15 @@ class OpenCVProcessor {
         return confidenceScores
     }
 
+    /**
+     * Processes a single camera frame for ArUco marker detection, pose estimation, and window measurement calculation.
+     *
+     * @param gray Grayscale image frame.
+     * @param rgba Color image frame for drawing marker boundary polygons and text overlays.
+     * @param cameraMatrix Camera intrinsic matrix (null if uncalibrated).
+     * @param distortionCoeffs Camera distortion coefficients (null if uncalibrated).
+     * @return [ProcessorInfo] object containing measured dimensions, formatted strings, and confidence scores.
+     */
     fun processArucoFrame(
         gray: Mat,
         rgba: Mat,
@@ -529,7 +570,7 @@ class OpenCVProcessor {
         var width = 0.0
         var height = 0.0
         val markerTvecs = mutableListOf<Pair<Int, Mat>>()
-        val markerRvecs = mutableListOf<Pair<Int,Mat>>()
+        val markerRvecs = mutableListOf<Pair<Int, Mat>>()
 
         if (!ids.empty() && cameraMatrix != null && distortionCoeffs != null) {
 
@@ -537,7 +578,6 @@ class OpenCVProcessor {
                 (distortionCoeffs.total() * distortionCoeffs.channels()).toInt()
 
             val distArray = DoubleArray(coefficientCount)
-
             val coefficientMatrix = distortionCoeffs.reshape(1, 1)
             coefficientMatrix.get(0, 0, distArray)
 
@@ -573,9 +613,18 @@ class OpenCVProcessor {
                 // run SolvePNP to compute our rvec and tvec using IPPE_SQUARE for high precision
                 val rvec = Mat()
                 val tvec = Mat()
-                val success = Calib3d.solvePnP(objectPoints, imagePoints, cameraMatrix, dCoeffMatOfDouble, rvec, tvec, false, Calib3d.SOLVEPNP_IPPE_SQUARE)
+                val success = Calib3d.solvePnP(
+                    objectPoints,
+                    imagePoints,
+                    cameraMatrix,
+                    dCoeffMatOfDouble,
+                    rvec,
+                    tvec,
+                    false,
+                    Calib3d.SOLVEPNP_IPPE_SQUARE
+                )
 
-                if (!success || rvec.empty() || tvec.empty() || !Core.checkRange(rvec) || !Core.checkRange(tvec) || tvec.get(2,0)[0] <= 0.0) {
+                if (!success || rvec.empty() || tvec.empty() || !Core.checkRange(rvec) || !Core.checkRange(tvec) || tvec.get(2, 0)[0] <= 0.0) {
                     rvec.release()
                     tvec.release()
                     continue
@@ -590,7 +639,7 @@ class OpenCVProcessor {
                     Point(corner.get(0, 2)[0], corner.get(0, 2)[1]),
                     Point(corner.get(0, 3)[0], corner.get(0, 3)[1])
                 )
-                val thickness = 4;
+                val thickness = 4
 
                 var outlineColor = GOOD_SCALAR
                 if (i == rectangeConfidence.culpritMarkerIndex) {
@@ -598,10 +647,9 @@ class OpenCVProcessor {
                 }
 
                 Imgproc.polylines(rgba, listOf(points), true, outlineColor, thickness)
-
             }
 
-            markerConfidences = calculateConfidence(corners, ids, markerRvecs,markerTvecs, cameraMatrix, dCoeffMatOfDouble, 0.05 )
+            markerConfidences = calculateConfidence(corners, ids, markerRvecs, markerTvecs, cameraMatrix, dCoeffMatOfDouble, 0.05)
 
             var lineIndex = 0
             for (i in 0 until markerTvecs.size) {
@@ -615,8 +663,7 @@ class OpenCVProcessor {
                     val dy = tvec2.get(1, 0)[0] - tvec1.get(1, 0)[0]
                     val dz = tvec2.get(2, 0)[0] - tvec1.get(2, 0)[0]
 
-                    val distanceMeters = sqrt(dx * dx + dy * dy + dz * dz);
-
+                    val distanceMeters = sqrt(dx * dx + dy * dy + dz * dz)
                     val rawDistance = (distanceMeters * 39.37007874) + MARKER_ASSEMBLY_SIZE_INCHES
 
                     if ((id1 == 0 && id2 == 1) || (id1 == 1 && id2 == 0)) {
@@ -676,7 +723,7 @@ class OpenCVProcessor {
             )
         }
 
-        val captureInfo: ProcessorInfo = object: ProcessorInfo {
+        val captureInfo: ProcessorInfo = object : ProcessorInfo {
             override var widthString: String = formattedAvgWidth
             override var heightString: String = formattedAvgHeight
             override var squareConfidence: Double = squareConfidences
@@ -686,40 +733,13 @@ class OpenCVProcessor {
         }
         return captureInfo
     }
-    private fun calculateMarkerReprojectionError(
-        objectPoints: MatOfPoint3f,
-        imagePoints: MatOfPoint2f,
-        rvec: Mat,
-        tvec: Mat,
-        cameraMatrix: Mat,
-        distortionCoeffs: MatOfDouble
-    ): Double {
 
-        val projectedPoints = MatOfPoint2f()
-
-        try {
-            Calib3d.projectPoints(
-                objectPoints,
-                rvec,
-                tvec,
-                cameraMatrix,
-                distortionCoeffs,
-                projectedPoints
-            )
-
-            val error = Core.norm(
-                imagePoints,
-                projectedPoints,
-                Core.NORM_L2
-            )
-
-            return error / sqrt(objectPoints.total().toDouble())
-
-        } finally {
-            projectedPoints.release()
-        }
-    }
-
+    /**
+     * Converts a measurement in decimal inches into a user-friendly string formatted in whole inches and 32nds.
+     *
+     * @param inches Numerical measurement in inches.
+     * @return Formatted string (e.g., 24 16/32" or 24").
+     */
     fun decimalTo32nds(inches: Double): String {
         val wholeInches = inches.toInt()
         val remainder = inches - wholeInches
