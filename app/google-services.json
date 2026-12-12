@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "391437280528",
+    "project_id": "painless-prep-ea5c4",
+    "storage_bucket": "painless-prep-ea5c4.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:391437280528:android:a949cc343747f404c6f195",
+        "android_client_info": {
+          "package_name": "com.example.painlessprep"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyBM1fiNNNKOPtcBtSaTQtoflC3r90mty4g"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
