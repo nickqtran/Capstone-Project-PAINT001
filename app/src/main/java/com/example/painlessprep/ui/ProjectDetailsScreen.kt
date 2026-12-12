@@ -1,3 +1,7 @@
+/**
+ * Creates the project details screen for the Painless Prep app.
+ * Allow users to manage projects, rooms, windows, costs, and initiate window measurements.
+ */
 package com.example.painlessprep.ui
 
 import androidx.compose.foundation.background
@@ -23,6 +27,16 @@ import androidx.compose.material3.ExposedDropdownMenuAnchorType
 
 private val PrimaryColor = Color(0xFF002856)
 private val BackgroundColor = Color(0xFFF0EEED)
+
+/**
+ * Displays the details of a selected project and its associated rooms and windows.
+ * Allows users to create rooms, rename and delete projects components, and view window costs.
+ *
+ * @param[houseId] The unique identifier of a selected project.
+ * @param[databaseViewModel] The ViewModel used to retrieve and manage project, room, and window data.
+ * @param[onBack] Callback to return to the Jobs screen.
+ * @param[onAddWindow] Callback to initiate window measurement.
+ */
 @OptIn(ExperimentalMaterial3Api::class)     // material3.* dropdown menu
 @Composable
 fun ProjectDetailsScreen(
@@ -31,14 +45,14 @@ fun ProjectDetailsScreen(
     onBack: () -> Unit,
     onAddWindow: (Int) -> Unit
 ) {
-    // update and view houses and their related rooms/windows
+    // View the selected project and its associated rooms and windows
     val houseFlow = remember(houseId, databaseViewModel) {
         databaseViewModel.house(houseId)
     }
 
     val project by houseFlow.collectAsState(initial = null)
 
-    // room creation/deletion dialogs
+    // state for room creation and project deletion dialog
     var showRoomDialog by remember { mutableStateOf(false) }
     var showDeleteDialog by remember { mutableStateOf(false) }
     var roomName by remember { mutableStateOf("") }
@@ -198,7 +212,7 @@ fun ProjectDetailsScreen(
                     },
                     key = {it.room.id}
                 ) { roomData ->
-                    // each room manages its own deletion
+                    // each room manages its own rename and deletion states
                     var confirmRoomDelete by remember { mutableStateOf(false) }
                     var showRenameRoom by remember { mutableStateOf(false) }
 
@@ -213,7 +227,7 @@ fun ProjectDetailsScreen(
                             modifier = Modifier.padding(16.dp),
                             verticalArrangement = Arrangement.spacedBy(10.dp)
                         ) {
-                            // room name and deletion
+                            // displays the room name with edit and delete
                             Row(
                                 modifier = Modifier.fillMaxWidth(),
                                 horizontalArrangement = Arrangement.SpaceBetween,
@@ -255,7 +269,7 @@ fun ProjectDetailsScreen(
                                     var showRenameWindow by remember { mutableStateOf(false) }
                                     HorizontalDivider()
 
-                                    // window name and deletion
+                                    // displays the window name with edit and delete
                                     Row(
                                         modifier = Modifier.fillMaxWidth(),
                                         horizontalArrangement = Arrangement.SpaceBetween,
@@ -323,7 +337,7 @@ fun ProjectDetailsScreen(
                                 }
                             }
 
-                            // TODO: connect this part so it passes the room id to camera screen
+                            // passes the selected room ID to the camera navigation callback
                             OutlinedButton(
                                 onClick = {
                                     onAddWindow(roomData.room.id)
@@ -361,7 +375,7 @@ fun ProjectDetailsScreen(
                     }
                 }
 
-                // confirmation dialog before deleting a project
+                // button to open the project deletion confirmation dialog
                 item {
                     Spacer(modifier = Modifier.height(16.dp))
 
@@ -476,7 +490,14 @@ fun ProjectDetailsScreen(
     }
 }
 
-// confirmation dialog for deleting room/window
+/**
+ * Displays a confirmation dialog before deleting a room or window to prevent accidental deletion.
+ *
+ * @param[title] The title displayed at the top of the dialog.
+ * @param[message] The warning message displayed to the user.
+ * @param[onConfirm] Callback when user confirms deletion.
+ * @param[onDismiss] Callback when dialog is dismissed.
+ */
 @Composable
 private fun ConfirmDeleteDialog(
     title: String,
@@ -499,7 +520,12 @@ private fun ConfirmDeleteDialog(
     )
 }
 
-// small pencil button shown next to a project, room, or window name
+/**
+ * Displays a small pencil icon button next to a project, room, or window name for renaming.
+ *
+ * @param[contentDescription] The description of the button.
+ * @param[onClick] Callback when edit button is selected.
+ */
 @Composable
 private fun SmallEditButton(
     contentDescription: String,
@@ -518,7 +544,16 @@ private fun SmallEditButton(
     }
 }
 
-// dialog for renaming a project/room/window, pre-filled with the current name
+/**
+ * Displays a reusable dialog for renaming a project, room, or window.
+ * Pre-fills the input field with the current name and prevents saving empty/unchanged names.
+ *
+ * @param[title] The title displayed at the top of the dialog.
+ * @param[label] The label displayed on the name input field.
+ * @param[currentName] The existing name of the selected item.
+ * @param[onConfirm] Callback for when user saves a valid name.
+ * @param[onDismiss] Callback for when the dialog is dismissed.
+ */
 @Composable
 private fun RenameDialog(
     title: String,

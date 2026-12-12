@@ -1,3 +1,8 @@
+/**
+ * Creates the Jobs screen for the Painless Prep app.
+ * Handles project creation, management, and displays project information.
+ */
+
 package com.example.painlessprep.ui
 
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -34,6 +39,17 @@ private val TextColor = Color(0xFF202124)
 private val SecondaryColor = Color(0xFF636569)
 private val BorderColor = Color(0xFFE2E0D8)
 
+/**
+ * Represents a project's information that is displayed on the Jobs screen.
+ *
+ * @property[id] The unique identifier of a project.
+ * @property[name] The name of a project.
+ * @property[address] The address associated with a project.
+ * @property[windows] The total number of windows in a project.
+ * @property[status] The current status of a project.
+ * @property[estimate] The estimated total cost of a project.
+ * @property[shipping] The shipping information for a project.
+ */
 private data class Job(
     val id: Int,
     val name: String,
@@ -44,8 +60,15 @@ private data class Job(
     val shipping: String = ""
 )
 
+/**
+ * Displays the Jobs screen and allows users to create, view, and select projects. Retrieves project data from
+ * the database and calculates estimated cost of each project.
+ *
+ * @param[onProjectClick] Callback for when a project is selected, passes the unique identifier of the selected project.
+ * @param[databaseViewModel] The ViewModel used to retrieve and create projects.
+ */
 @Composable
-fun JobsScreen(onMeasureHouse: () -> Unit = {}, onProjectClick: (Int) -> Unit = {}, databaseViewModel: DatabaseViewModel = viewModel()) {
+fun JobsScreen(onProjectClick: (Int) -> Unit = {}, databaseViewModel: DatabaseViewModel = viewModel()) {
     var searchQuery by remember { mutableStateOf("") }
 
     val housesState = databaseViewModel.housesWithRooms
@@ -55,7 +78,7 @@ fun JobsScreen(onMeasureHouse: () -> Unit = {}, onProjectClick: (Int) -> Unit = 
     // creates the dialog for "measure a house"
     var showCreateProjectDialog by remember { mutableStateOf(false)}
 
-    // stores the new house name
+    // stores the new house name and address
     var newProjectName by remember {mutableStateOf("")}
     var newProjectAddress by remember {mutableStateOf("")}
     
@@ -68,13 +91,13 @@ fun JobsScreen(onMeasureHouse: () -> Unit = {}, onProjectClick: (Int) -> Unit = 
             status = "Draft"
     )}
 
-    // filter through jobs based on status, name, and address
+    // filter projects by name or address using search
     val filteredJobs = jobs.filter {
         it.name.contains(searchQuery, ignoreCase = true) ||
                 it.address.contains(searchQuery, ignoreCase = true)
     }
 
-    // separates draft and paid jobs into categories
+    // group draft and paid projects into separate categories
     val draftJobs = filteredJobs.filter { it.status == "Draft" }
     val orderedJobs = filteredJobs.filter { it.status == "Paid" }
 
@@ -200,7 +223,7 @@ fun JobsScreen(onMeasureHouse: () -> Unit = {}, onProjectClick: (Int) -> Unit = 
             }
         }
 
-        // create house button
+        // opens the project creation dialog
         Button(
             onClick = {
                 newProjectName = ""
@@ -226,7 +249,7 @@ fun JobsScreen(onMeasureHouse: () -> Unit = {}, onProjectClick: (Int) -> Unit = 
         BottomNavigationBar()
     }
 
-    // measure a house dialog
+    // displays the project creation dialog
     if (showCreateProjectDialog) {
         AlertDialog(
             onDismissRequest = { showCreateProjectDialog = false },
@@ -301,6 +324,12 @@ fun JobsScreen(onMeasureHouse: () -> Unit = {}, onProjectClick: (Int) -> Unit = 
         )
     }
 }
+
+/**
+ *  Displays the formatted heading for a category of jobs.
+ *
+ *  @param[title] The text displayed as the section heading.
+ */
 @Composable
 private fun SectionTitle(title: String) {
     Text(
@@ -311,6 +340,14 @@ private fun SectionTitle(title: String) {
         modifier = Modifier.padding(top = 8.dp, bottom = 2.dp)
     )
 }
+
+/**
+ * Displays a selectable project card that portrays project name,
+ * address, status, window count, and estimated cost information.
+ *
+ * @param[job] The project information to display.
+ * @param[onClick] Callback for when the project card is selected by the user.
+ */
 @Composable
 private fun JobCard(job: Job, onClick: () -> Unit) {
     Card(
@@ -383,6 +420,11 @@ private fun JobCard(job: Job, onClick: () -> Unit) {
     }
 }
 
+/**
+ * Displays a badge that represents the current status of a project.
+ *
+ * @param[status] The project status displayed within the badge.
+ */
 @Composable
 private fun StatusBadge(status: String) {
     val isDraft = status == "Draft"
@@ -406,6 +448,10 @@ private fun StatusBadge(status: String) {
     }
 }
 
+/**
+ * Displays the bottom navigation bar containing Jobs, Orders, and Account navigation.
+ * The BottomNavBar does not have any functionality implemented currently.
+ */
 @Composable
 private fun BottomNavigationBar() {
     Row(
@@ -423,6 +469,15 @@ private fun BottomNavigationBar() {
     }
 }
 
+/**
+ * Displays the items in the bottom navigation bar.
+ * Highlights the selected item using primary color and bold text.
+ * Navigation functionality is not currently implemented.
+ *
+ * @param[symbol] The symbol displayed above the label
+ * @param[label] The name of the navigation item.
+ * @param[selected] Whether the navigation item is selected.
+ */
 @Composable
 private fun RowScope.NavigationItem(
     symbol: String,
@@ -451,6 +506,9 @@ private fun RowScope.NavigationItem(
     }
 }
 
+/**
+ * Provides a quick preview of the Jobs screen in Android Studio.
+ */
 @Preview(showBackground = true, showSystemUi = true)
 @Composable
 private fun JobsScreenPreview() {

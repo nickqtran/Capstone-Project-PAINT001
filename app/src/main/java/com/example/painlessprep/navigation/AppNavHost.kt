@@ -77,8 +77,6 @@ fun AppNavHost(dataVm: DatabaseViewModel = viewModel(), cameraContent: @Composab
             JobsScreen(
                 databaseViewModel = dataVm,
                 onProjectClick = {houseId -> navController.navigate(Routes.projectDetails(houseId))
-                }, onMeasureHouse = {
-                    navController.navigate(Routes.CAMERA)
                 }
             )
         }
