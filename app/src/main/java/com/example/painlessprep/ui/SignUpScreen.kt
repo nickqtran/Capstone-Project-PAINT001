@@ -87,7 +87,8 @@ data class SignupForm(
     val password: String,
     val businessName: String = "",
     val businessAddress: String = "",
-    val dateOfBirth: String = ""
+    val dateOfBirth: String = "",
+    val accountType: AccountType
 )
 
 /**
@@ -395,7 +396,8 @@ fun SignupScreen(
                         password = password,
                         businessAddress = if (isHomeowner) "" else businessAddress.trim(),
                         businessName = if (isHomeowner) "" else businessName.trim(),
-                        dateOfBirth = if (isHomeowner) formatDate(dobMillis,"yyyy-MM-dd") else ""
+                        dateOfBirth = if (isHomeowner) formatDate(dobMillis,"yyyy-MM-dd") else "",
+                        accountType = accountType
                     )
                 )
             },

@@ -37,7 +37,7 @@ interface AuthRepository{
      * @param[password] the password of the user
      * @return true if successful, false otherwise
      */
-    suspend fun signUp(email: String, password: String): Boolean
+    suspend fun signUp(email: String, password: String): String?
 
     /**
      * Sends a password reset email to the user
@@ -72,8 +72,8 @@ class FirebaseAuthRepo(
     override suspend fun signIn(email: String, password: String): Boolean =
         runCatching {auth.signInWithEmailAndPassword(email, password).await()}.isSuccess
 
-    override suspend fun signUp(email: String, password: String): Boolean =
-        runCatching {auth.createUserWithEmailAndPassword(email, password).await()}.isSuccess
+    override suspend fun signUp(email: String, password: String): String? =
+        runCatching {auth.createUserWithEmailAndPassword(email, password).await().user?.uid}.getOrNull()
 
     override suspend fun sendPasswordResetEmail(email: String): Boolean =
         runCatching {auth.sendPasswordResetEmail(email).await()}.isSuccess
