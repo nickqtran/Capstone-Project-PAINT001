@@ -52,6 +52,9 @@ interface AuthRepository{
     fun signOut()
 }
 
+/**
+ * Firebase implementation of AuthRepository
+ */
 class FirebaseAuthRepo(
     private val auth: FirebaseAuth = FirebaseAuth.getInstance()
 ) : AuthRepository {

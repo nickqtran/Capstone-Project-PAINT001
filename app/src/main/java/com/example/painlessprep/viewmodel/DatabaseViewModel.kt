@@ -5,14 +5,11 @@ import androidx.lifecycle.viewModelScope
 import com.example.painlessprep.data.*
 import kotlinx.coroutines.launch
 
-
+/**
+ * ViewModel class that handles database operations for the frontend of the app, these functions are described in the DatabaseRepository class file
+ */
 class DatabaseViewModel (application: Application) : AndroidViewModel(application) {
     private val DatabaseRepo = DatabaseRepository(AppDatabase.get(application))
-
-    //Delete this init block when done with sample data
-    // init {
-    //     viewModelScope.launch { DatabaseRepo.sampleData() }
-    // }
 
     //Read operations
     val housesWithRooms = DatabaseRepo.housesWithRooms

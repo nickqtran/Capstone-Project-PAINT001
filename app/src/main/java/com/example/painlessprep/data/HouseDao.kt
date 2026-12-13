@@ -3,6 +3,10 @@ package com.example.painlessprep.data
 import androidx.room.*
 import kotlinx.coroutines.flow.Flow
 
+/**
+ * DAO (Data Access Object) interface that defines methods for accessing our app's database
+ */
+
 @Dao
 interface HouseDao {
     //House operations

@@ -1,10 +1,14 @@
 package com.example.painlessprep.navigation
 
+import android.widget.Toast
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.platform.LocalContext
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
@@ -20,11 +24,14 @@ import com.example.painlessprep.ui.SignupScreen
 import com.example.painlessprep.ui.UserType
 import com.example.painlessprep.ui.WelcomeScreen
 import com.example.painlessprep.ui.theme.PainlessPrepTheme
+import com.example.painlessprep.viewmodel.AuthViewModel
 import com.example.painlessprep.viewmodel.DatabaseViewModel
 
 @Composable
-fun AppNavHost(dataVm: DatabaseViewModel = viewModel(), cameraContent: @Composable (onBackClicked: () -> Unit, roomId: Int) -> Unit) {
+fun AppNavHost(authViewModel: AuthViewModel = viewModel(), dataVm: DatabaseViewModel = viewModel(), cameraContent: @Composable (onBackClicked: () -> Unit, roomId: Int) -> Unit) {
     val navController = rememberNavController()
+    val context = LocalContext.current
+    val user by authViewModel.user.collectAsStateWithLifecycle()
 
     // remembers what the user picked on the Welcome screen (null = not picked yet)
     var selectedType by rememberSaveable { mutableStateOf<UserType?>(null) }
@@ -32,34 +39,47 @@ fun AppNavHost(dataVm: DatabaseViewModel = viewModel(), cameraContent: @Composab
     // Goes to Jobs and clears Welcome/Sign In/Sign Up so Back doesn't return to them
     val goToJobs: () -> Unit = {
         navController.navigate(Routes.JOBS) {
-            popUpTo(Routes.WELCOME) { inclusive = true }
+            popUpTo(Routes.SIGN_IN) { inclusive = true }
         }
     }
 
-    NavHost(navController = navController, startDestination = Routes.WELCOME) {
+    //If user has already signed in and leaves app, they will be sent to Jobs screen after reopening the app again.
+    val startDestination = if (user != null) Routes.JOBS else Routes.SIGN_IN
+
+    //Reacts to sign in and sign out
+    LaunchedEffect(user){
+        val route = navController.currentDestination?.route
+        val onAuthScreen = route == Routes.SIGN_IN || route == Routes.WELCOME || route == Routes.SIGN_UP
+
+        if (user != null && onAuthScreen){
+            goToJobs()
+        } else if (user == null && !onAuthScreen){
+            navController.navigate(Routes.SIGN_IN){
+                popUpTo(Routes.JOBS) { inclusive = true }
+            }
+        }
+    }
+
+    NavHost(navController = navController, startDestination = startDestination) {
 
         composable(Routes.WELCOME) {
             WelcomeScreen(
                 onContinue = { userType ->
                     selectedType = userType
-                    navController.navigate(Routes.SIGN_IN)
+                    navController.navigate(Routes.SIGN_UP)
                 },
-                onAlreadyHaveAccount = { navController.navigate(Routes.SIGN_IN) }
+                onAlreadyHaveAccount = { navController.popBackStack(Routes.SIGN_IN, inclusive=false) }
             )
         }
 
         composable(Routes.SIGN_IN) {
             SignInScreen(
-                onSignIn = goToJobs,
+                onSignIn = {email,password -> authViewModel.signIn(email,password) {
+                    success -> if (!success) {Toast.makeText(context, "Sign in failed", Toast.LENGTH_SHORT).show()}
+                } },
                 onCreateAccount = {
-                    if (selectedType == null) {
-                        // They skipped the Welcome choice, so send them back to pick one
-                        navController.popBackStack(Routes.WELCOME, inclusive = false)
-                    } else {
-                        navController.navigate(Routes.SIGN_UP)
-                    }
-                },
-                onMeasureFirst = goToJobs
+                      navController.navigate(Routes.WELCOME)
+                }
             )
         }
 
@@ -68,7 +88,7 @@ fun AppNavHost(dataVm: DatabaseViewModel = viewModel(), cameraContent: @Composab
             PainlessPrepTheme {
                 SignupScreen(
                     accountType = AccountType.valueOf((selectedType ?: UserType.HOMEOWNER).name),
-                    onSignupClick = { _ -> goToJobs() }  // no backend yet, so the form isn't saved
+                    onSignupClick = { form -> authViewModel.signUp(form) { success -> if (!success) {Toast.makeText(context, "Sign up failed", Toast.LENGTH_SHORT).show()}} }
                 )
             }
         }
@@ -77,7 +97,8 @@ fun AppNavHost(dataVm: DatabaseViewModel = viewModel(), cameraContent: @Composab
             JobsScreen(
                 databaseViewModel = dataVm,
                 onProjectClick = {houseId -> navController.navigate(Routes.projectDetails(houseId))
-                }
+                },
+                onSignOut = { authViewModel.signOut() }
             )
         }
 

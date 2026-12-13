@@ -90,6 +90,11 @@ data class SignupForm(
     val dateOfBirth: String = ""
 )
 
+/**
+ * Creates the signup screen for the app.
+ * @param[accountType] Taken from the welcome screen, changes appearance of the screen depending on which account type was selected
+ * @param[onSignupClick] This activates when the user clicks the sign-up button.
+ */
 @Composable
 fun SignupScreen(
     accountType: AccountType,
@@ -108,7 +113,7 @@ fun SignupScreen(
     var passwordVisible by rememberSaveable {mutableStateOf(false)}
     var confirmPasswordVisible by rememberSaveable {mutableStateOf(false)}
 
-
+    /*Error checks*/
     val isHomeowner = accountType == AccountType.HOMEOWNER
     val dobDisplay = formatDate(dobMillis, "MM/dd/yyyy")
     val passwordsMatch = password == confirmPassword
@@ -117,7 +122,7 @@ fun SignupScreen(
     val emailValid = android.util.Patterns.EMAIL_ADDRESS.matcher(email.trim()).matches()
     val emailError = email.isNotEmpty() && !emailValid
 
-    /*Password rules, change after getting backend confirmation*/
+    /*Password rules*/
     val hasMinLength = password.length >= 8
     val hasUppercase = password.any(Char::isUpperCase)
     val hasDigit = password.any(Char::isDigit)
@@ -161,6 +166,7 @@ fun SignupScreen(
             DatePicker(state = datePickerState, showModeToggle = false)
         }
     }
+    /*Header*/
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -410,8 +416,13 @@ fun SignupScreen(
     }
 }
 
+
+/**
+ * Function to toggle the visibility of the password
+ * @param[visible] Whether the password is visible or not
+ * @param[onToggle] This activates when the user clicks the visibility button
+ */
 @Composable
-//Function to let user show/hide password
 private fun VisibilityToggle(
     visible: Boolean,
     onToggle: () -> Unit
@@ -423,6 +434,12 @@ private fun VisibilityToggle(
         )
     }
 }
+
+/**
+ * Function to display the password rules
+ * @param[text] The text to display
+ * @param[met] Whether the rule is met or not
+ */
 @Composable
 private fun PasswordRule(text: String, met: Boolean){
     Row(verticalAlignment = Alignment.CenterVertically){
@@ -440,7 +457,11 @@ private fun PasswordRule(text: String, met: Boolean){
     }
 }
 
-/*Function to format date*/
+/**
+ * This function formats the date to a readable format
+ * @param[millis] The date in milliseconds
+ * @param[pattern] The format of the date
+ */
 private fun formatDate(millis: Long?, pattern: String): String{
     if (millis == null) return ""
     val formatter = SimpleDateFormat(pattern, Locale.US)
