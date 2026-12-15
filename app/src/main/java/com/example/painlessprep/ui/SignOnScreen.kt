@@ -35,9 +35,16 @@ import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.sp
 import com.example.painlessprep.R
 
+
+/**
+ * Creates the sign in screen for the app.
+ * @param[onSignIn] This activates when the user clicks the sign-in button.
+ * @param[onCreateAccount] This activates when the user clicks the create account button.
+ * @param[onMeasureFirst] This activates when the user clicks the measure first button. (not implemented)
+ */
 @Composable
 fun SignInScreen(
-    onSignIn: () -> Unit = {},
+    onSignIn: (email: String, password: String) -> Unit,
     onCreateAccount: () -> Unit = {},
     onMeasureFirst: () -> Unit = {},
 ){
@@ -81,6 +88,8 @@ fun SignInScreen(
                 shape = RoundedCornerShape(size = 16.dp))
 
             Spacer(modifier = Modifier.height(10.dp))
+
+            //Password field and forgot password button
             Row(
                 modifier = Modifier.fillMaxWidth().padding(bottom = 6.dp),
                 horizontalArrangement = Arrangement.SpaceBetween,
@@ -111,8 +120,9 @@ fun SignInScreen(
 
             Spacer(modifier = Modifier.height(20.dp))
 
+            //Sign-in button
             Button(
-                onClick = onSignIn,
+                onClick = {onSignIn(email.trim(), password)},
                 shape = RoundedCornerShape(16.dp),
                 modifier = Modifier.fillMaxWidth().height(64.dp),
                 colors = ButtonDefaults.buttonColors(
@@ -128,6 +138,7 @@ fun SignInScreen(
 
             Spacer(modifier = Modifier.height(20.dp))
 
+            //Create account button
             OutlinedButton(onClick = onCreateAccount,
                 shape = RoundedCornerShape(size = 16.dp),
                 modifier = Modifier.fillMaxWidth().height(64.dp),
@@ -143,9 +154,4 @@ fun SignInScreen(
                 modifier = Modifier.fillMaxWidth().clickable{onMeasureFirst()},textAlign = TextAlign.Center)
         }
     }
-}
-@Preview(showBackground = true)
-@Composable
-private fun SignInScreenPreview() {
-    SignInScreen()
 }

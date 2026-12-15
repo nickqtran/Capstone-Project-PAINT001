@@ -2,6 +2,14 @@ package com.example.painlessprep.data
 
 import androidx.room.*
 
+/**
+ * This file creates the entities that is used in our database
+ * Schema used:
+ * House(house_id, name, address)
+ * Rooms(room_id,house_id, room_name, number_of_windows)
+ * Windows(window_id, room_id, window_name, width, height, pane_amount)
+ */
+
 @Entity(tableName = "houses")
 data class House(
     @PrimaryKey(autoGenerate = true) @ColumnInfo(name = "house_id") val id: Int = 0,

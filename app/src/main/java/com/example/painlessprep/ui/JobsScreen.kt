@@ -20,6 +20,8 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.Logout
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -68,7 +70,7 @@ private data class Job(
  * @param[databaseViewModel] The ViewModel used to retrieve and create projects.
  */
 @Composable
-fun JobsScreen(onProjectClick: (Int) -> Unit = {}, databaseViewModel: DatabaseViewModel = viewModel()) {
+fun JobsScreen(onSignOut: () -> Unit, onProjectClick: (Int) -> Unit = {}, databaseViewModel: DatabaseViewModel = viewModel()) {
     var searchQuery by remember { mutableStateOf("") }
 
     val housesState = databaseViewModel.housesWithRooms
@@ -141,15 +143,8 @@ fun JobsScreen(onProjectClick: (Int) -> Unit = {}, databaseViewModel: DatabaseVi
                         )
                     }
 
-                    Box(
-                        modifier = Modifier
-                            .size(48.dp)
-                            .background(Color.White, CircleShape)
-                            .border(1.dp, BorderColor, CircleShape)
-                            .clickable { },
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Text("♙", fontSize = 27.sp, color = TextColor)
+                    IconButton(onClick = onSignOut){
+                        Icon(Icons.AutoMirrored.Filled.Logout, contentDescription = "Sign out")
                     }
                 }
             }
@@ -512,5 +507,5 @@ private fun RowScope.NavigationItem(
 @Preview(showBackground = true, showSystemUi = true)
 @Composable
 private fun JobsScreenPreview() {
-    JobsScreen()
+    JobsScreen(onSignOut = {})
 }

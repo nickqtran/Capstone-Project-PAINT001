@@ -2,54 +2,45 @@ package com.example.painlessprep.data
 
 import androidx.room.withTransaction
 
+/**
+ * A repository that implements the functions for database operations
+ */
 class DatabaseRepository(private val db: AppDatabase) {
     private val dao = db.houseDao()
-
-    //Sample data to populate the database with
-    suspend fun sampleData() = db.withTransaction {
-        dao.deleteAllHouses()
-        dao.resetIdCounters()
-        val samples = listOf(
-            Triple("House 1", "123 A Street", listOf(
-                "Room 1" to listOf(Triple("Window 1", 1.0, 1.0,), Triple("Window 1.1", 1.0, 1.0)),
-                "Room 2" to listOf(Triple("Window 2", 1.0, 1.0))
-            )),
-            Triple("House 2", "456 B Street", listOf(
-                "Room 3" to listOf(Triple("Window 1.2", 2.0, 2.0), Triple("Window 2.2", 2.0, 2.0)),
-                "Room 4" to listOf(Triple("Window 3", 2.0, 2.0))
-            ))
-        )
-    for ((houseName, houseAddress, rooms) in samples){
-        val houseId = dao.insertHouse(House(name = houseName, address = houseAddress)).toInt()
-        for ((roomName, windows) in rooms){
-            val roomId = dao.insertRoom(RoomEntity(houseId = houseId, roomName = roomName, numberOfWindows = 0)).toInt()
-            for ((windowName, width, height) in windows){
-                dao.insertWindow(Window(roomId = roomId, windowName = windowName, width = width, height = height))
-            }
-            dao.setWindowCount(roomId,dao.countWindows(roomId))
-        }
-    }
-
-    }
-    //End of sample data portion
 
     //Read operations below
 
     //Get all houses with rooms information
     val housesWithRooms = dao.getAllHousesWithRooms()
 
-    //Get a specific house with rooms information
+    /**
+     * Function to get house information
+     * @param[id] the house id
+     */
     fun house(id: Int) = dao.getHouseWithRooms(id)
 
-    //Get a specific room with windows information
+    /**
+     * Function to get room with windows information
+     * @param[id] the room id
+     */
     fun room(id: Int) = dao.getRoomWithWindows(id)
 
+    /**
+     * Function to get room information
+     * @param[roomId] the room id
+     */
     fun window(roomId: Int) = dao.getWindows(roomId)
 
 
     //Modifying database operations below
 
     //House Operations
+
+    /**
+     * Function to add a house
+     * @param[name] name of house that user wants to save
+     * @parm[address] address of house that user wants to save
+     */
     suspend fun addHouse(name: String, address: String) =
         db.withTransaction {
             // create house and retrieve its ID
@@ -95,23 +86,64 @@ class DatabaseRepository(private val db: AppDatabase) {
             houseId.toLong()
         }
 
+    /**
+     * Function to update a house
+     * @param[house] the house entity
+     */
     suspend fun updateHouse(house: House) = dao.updateHouse(house)
+
+    /**
+     * Function to delete a house
+     * @param[house] the house entity
+     */
     suspend fun deleteHouse(house: House) = dao.deleteHouse(house)
 
     //Room Operations
+    /**
+     * Function to add a room to a house
+     * @param[houseId] the house id
+     * @parm[roomName] the room name that the user wants to save
+     */
     suspend fun addRoom(houseId: Int, roomName: String) =
         dao.insertRoom(RoomEntity(houseId = houseId, roomName = roomName, numberOfWindows = 0))
+
+    /**
+     * Function to update a room
+     * @param[room] the room entity
+     */
     suspend fun updateRoom(room: RoomEntity) = dao.updateRoom(room)
+
+    /**
+     * Function to delete a room
+     * @param[room] the room entity
+     */
     suspend fun deleteRoom(room: RoomEntity) = dao.deleteRoom(room)
 
     //Window operations
 
+    /**
+     * Function to add a window to a room
+     * @param[roomId] the room's id
+     * @param[windowName] the window's name the user wants to save
+     * @param[width] the width of the window
+     * @param[height] the height of the window
+     */
     suspend fun addWindow(roomId: Int, windowName: String, width: Double, height: Double, paneAmount: Int) =
         db.withTransaction {
             dao.insertWindow(Window(roomId = roomId, windowName = windowName, width = width, height = height, paneAmount = paneAmount))
             dao.setWindowCount(roomId,dao.countWindows(roomId))
         }
+
+    /**
+     * Function to update a window
+     * @param[window] the window entity
+     */
     suspend fun updateWindow(window: Window) = dao.updateWindow(window)
+
+    /**
+     * Function to delete a window
+     * @param[window] the window entity
+     */
     suspend fun deleteWindow(window: Window) =
         db.withTransaction {
             dao.deleteWindow(window)
