@@ -1,0 +1,324 @@
+<!DOCTYPE html>
+<html class="no-js" lang="en">
+<head>
+    <meta name="viewport" content="width=device-width, initial-scale=1" charset="UTF-8">
+    <title>OpenCVProcessor</title>
+    <link href="../../../images/logo-icon.svg" rel="icon" type="image/svg">
+        <script>var pathToRoot = "../../../";</script>
+    <script>document.documentElement.classList.replace("no-js", "js");</script>
+    <script>const storage = localStorage.getItem("dokka-dark-mode")
+      if (storage == null) {
+        const osDarkSchemePreferred = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches
+        if (osDarkSchemePreferred === true) {
+          document.getElementsByTagName("html")[0].classList.add("theme-dark")
+        }
+      } else {
+        const savedDarkMode = JSON.parse(storage)
+        if (savedDarkMode === true) {
+          document.getElementsByTagName("html")[0].classList.add("theme-dark")
+        }
+      }
+    </script>
+<script type="text/javascript" src="../../../scripts/sourceset_dependencies.js" async="async"></script>
+<link href="../../../styles/style.css" rel="Stylesheet">
+<link href="../../../styles/main.css" rel="Stylesheet">
+<link href="../../../styles/prism.css" rel="Stylesheet">
+<link href="../../../styles/logo-styles.css" rel="Stylesheet">
+<link href="../../../ui-kit/ui-kit.min.css" rel="Stylesheet">
+<script type="text/javascript" src="../../../scripts/safe-local-storage_blocking.js"></script>
+<script type="text/javascript" src="../../../scripts/navigation-loader.js" async="async"></script>
+<script type="text/javascript" src="../../../scripts/platform-content-handler.js" async="async"></script>
+<script type="text/javascript" src="../../../scripts/main.js" defer="defer"></script>
+<script type="text/javascript" src="../../../scripts/prism.js" async="async"></script>
+<script type="text/javascript" src="../../../ui-kit/ui-kit.min.js" defer="defer"></script>
+</head>
+<body>
+<div class="root">
+    <header class="navigation theme-dark" id="navigation-wrapper" role="banner">
+            <a class="library-name--link" href="../../../index.html" tabindex="1">
+                    app
+            </a>
+        <button class="navigation-controls--btn navigation-controls--btn_toc ui-kit_mobile-only" id="toc-toggle"
+                type="button">Toggle table of contents
+        </button>
+        <div class="navigation-controls--break ui-kit_mobile-only"></div>
+        <div class="library-version" id="library-version">
+        </div>
+        <div class="navigation-controls">
+        <ul class="filter-section filter-section_loading" id="filter-section" aria-label="Target filter">
+                <button class="platform-tag platform-selector jvm-like" data-active="" aria-pressed="true"
+                        data-filter=":app/main">androidJvm</button>
+            <div class="dropdown filter-section--dropdown" data-role="dropdown" id="filter-section-dropdown">
+                <button class="button button_dropdown filter-section--dropdown-toggle" role="combobox"
+                        data-role="dropdown-toggle"
+                        aria-controls="platform-tags-listbox"
+                        aria-haspopup="listbox"
+                        aria-expanded="false"
+                        aria-label="Toggle source sets"
+                ></button>
+                <ul role="listbox" id="platform-tags-listbox" class="dropdown--list" data-role="dropdown-listbox" aria-label="Target filter">
+                    <div class="dropdown--header"><span>Target filter</span>
+                        <button class="button" data-role="dropdown-toggle" aria-label="Close target filter">
+                            <i class="ui-kit-icon ui-kit-icon_cross"></i>
+                        </button>
+                    </div>
+                        <li role="option" class="dropdown--option platform-selector-option jvm-like" tabindex="0">
+                            <label class="checkbox">
+                                <input type="checkbox" class="checkbox--input" id=":app/main"
+                                       data-filter=":app/main"/>
+                                <span class="checkbox--icon"></span>
+                                androidJvm
+                            </label>
+                        </li>
+                </ul>
+                <div class="dropdown--overlay"></div>
+            </div>
+        </ul>
+            <button class="navigation-controls--btn navigation-controls--btn_theme" id="theme-toggle-button"
+                    type="button">Switch theme
+            </button>
+            <div class="navigation-controls--btn navigation-controls--btn_search" id="searchBar" role="button">Search in
+                API
+            </div>
+        </div>
+    </header>
+    <div id="container">
+        <nav id="leftColumn" class="sidebar" data-item-type="SECTION" data-item-config='{"defaultSize": 280, "minSize": 200, "maxSize": 400}'>
+            <a class="toc--skip-link" href="#main">Skip to content</a>
+            <div class="dropdown theme-dark_mobile" data-role="dropdown" id="toc-dropdown">
+                <ul role="listbox" id="toc-listbox" class="dropdown--list dropdown--list_toc-list"
+                    data-role="dropdown-listbox" aria-label="Table of contents">
+                    <div class="dropdown--header">
+                            <span>
+                                    app
+                            </span>
+                        <button class="button" data-role="dropdown-toggle" aria-label="Close table of contents">
+                            <i class="ui-kit-icon ui-kit-icon_cross"></i>
+                        </button>
+                    </div>
+                    <div class="sidebar--inner" id="sideMenu"></div>
+                </ul>
+                <div class="dropdown--overlay"></div>
+            </div>
+        </nav>
+        <div id="resizer" class="resizer" data-item-type="BAR"></div>
+        <div id="main" data-item-type="SECTION" role="main">
+<div class="main-content" data-page-type="classlike" id="content" pageIds="app::com.example.painlessprep.processor/OpenCVProcessor///PointingToDeclaration//1606452474">
+  <div class="breadcrumbs"><a href="../../../index.html">app</a><span class="delimiter">/</span><a href="../index.html">com.example.painlessprep.processor</a><span class="delimiter">/</span><span class="current">OpenCVProcessor</span></div>
+  <div class="cover ">
+    <h1 class="cover"><span>Open</span><wbr></wbr><span><span>CVProcessor</span></span></h1>
+    <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":app/main"><div class="symbol monospace"><span class="token keyword">class </span><a href="index.html">OpenCVProcessor</a></div><p class="paragraph">OpenCV computer vision processor handling camera calibration and ArUco marker pose estimation.</p><p class="paragraph">Provides functionality for:</p><ol><li><p class="paragraph">Camera calibration using chessboard pattern detection and parameter estimation.</p></li><li><p class="paragraph">Real-time ArUco marker detection, sub-pixel corner refinement, and 3D pose estimation (<span data-unresolved-link="org.opencv.calib3d/Calib3d/solvePnP/#org.opencv.core.MatOfPoint3f#org.opencv.core.MatOfPoint2f#org.opencv.core.Mat#org.opencv.core.MatOfDouble#org.opencv.core.Mat#org.opencv.core.Mat#kotlin.Boolean#kotlin.Int/PointingToDeclaration/">Calib3d.solvePnP</span>).</p></li><li><p class="paragraph">Spatial geometry verification and marker tracking confidence evaluation.</p></li></ol></div></div>
+  </div>
+  <div class="tabbedcontent">
+    <div class="tabs-section" tabs-section="tabs-section"><button class="section-tab" data-active="" data-togglable="CONSTRUCTOR,TYPE,PROPERTY,FUNCTION">Members</button></div>
+    <div class="tabs-section-body">
+      <div data-togglable="CONSTRUCTOR">
+        <h2 class="tableheader">Constructors</h2>
+        <div class="table"><a data-name="-1322223424%2FConstructors%2F1606452474" anchor-label="OpenCVProcessor" id="-1322223424%2FConstructors%2F1606452474" data-filterable-set=":app/main"></a>
+          <div class="table-row table-row_content" data-togglable="CONSTRUCTOR" data-filterable-current=":app/main" data-filterable-set=":app/main">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="-open-c-v-processor.html"><span>Open</span><wbr></wbr><span><span>CVProcessor</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="-1322223424%2FConstructors%2F1606452474"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":app/main"><div class="symbol monospace"><span class="token keyword">constructor</span><span class="token punctuation">(</span><span class="token punctuation">)</span></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div data-togglable="FUNCTION">
+        <h2 class="tableheader">Functions</h2>
+        <div class="table"><a data-name="1803485511%2FFunctions%2F1606452474" anchor-label="calculateConfidence" id="1803485511%2FFunctions%2F1606452474" data-filterable-set=":app/main"></a>
+          <div class="table-row table-row_content" data-filterable-current=":app/main" data-filterable-set=":app/main">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="calculate-confidence.html"><span>calculate</span><wbr></wbr><span><span>Confidence</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="1803485511%2FFunctions%2F1606452474"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":app/main"><div class="symbol monospace"><span class="token keyword">fun </span><a href="calculate-confidence.html"><span class="token function">calculateConfidence</span></a><span class="token punctuation">(</span><span class="parameters "><span class="parameter ">corners<span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin.collections/-list/index.html">List</a><span class="token operator">&lt;</span><span data-unresolved-link="org.opencv.core/Mat///PointingToDeclaration/">Mat</span><span class="token operator">&gt;</span><span class="token punctuation">, </span></span><span class="parameter ">ids<span class="token operator">: </span><span data-unresolved-link="org.opencv.core/Mat///PointingToDeclaration/">Mat</span><span class="token punctuation">, </span></span><span class="parameter ">rvecs<span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin.collections/-list/index.html">List</a><span class="token operator">&lt;</span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-pair/index.html">Pair</a><span class="token operator">&lt;</span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-int/index.html">Int</a><span class="token punctuation">, </span><span data-unresolved-link="org.opencv.core/Mat///PointingToDeclaration/">Mat</span><span class="token operator">&gt;</span><span class="token operator">&gt;</span><span class="token punctuation">, </span></span><span class="parameter ">tvecs<span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin.collections/-list/index.html">List</a><span class="token operator">&lt;</span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-pair/index.html">Pair</a><span class="token operator">&lt;</span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-int/index.html">Int</a><span class="token punctuation">, </span><span data-unresolved-link="org.opencv.core/Mat///PointingToDeclaration/">Mat</span><span class="token operator">&gt;</span><span class="token operator">&gt;</span><span class="token punctuation">, </span></span><span class="parameter ">cameraMatrix<span class="token operator">: </span><span data-unresolved-link="org.opencv.core/Mat///PointingToDeclaration/">Mat</span><span class="token punctuation">, </span></span><span class="parameter ">distCoeffs<span class="token operator">: </span><span data-unresolved-link="org.opencv.core/MatOfDouble///PointingToDeclaration/">MatOfDouble</span><span class="token punctuation">, </span></span><span class="parameter ">markerLength<span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-double/index.html">Double</a><span class="token operator"> = </span><span class="token constant">0.0508</span></span></span><span class="token punctuation">)</span><span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin.collections/-map/index.html">Map</a><span class="token operator">&lt;</span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-int/index.html">Int</a><span class="token punctuation">, </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-double/index.html">Double</a><span class="token operator">&gt;</span></div><div class="brief "><p class="paragraph">Calculates a tracking confidence score for individual detected ArUco markers based on reprojection error and squareness symmetry.</p></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="1796147578%2FFunctions%2F1606452474" anchor-label="calculatePerViewErrors" id="1796147578%2FFunctions%2F1606452474" data-filterable-set=":app/main"></a>
+          <div class="table-row table-row_content" data-filterable-current=":app/main" data-filterable-set=":app/main">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="calculate-per-view-errors.html"><span>calculate</span><wbr></wbr><span>Per</span><wbr></wbr><span>View</span><wbr></wbr><span><span>Errors</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="1796147578%2FFunctions%2F1606452474"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":app/main"><div class="symbol monospace"><span class="token keyword">fun </span><a href="calculate-per-view-errors.html"><span class="token function">calculatePerViewErrors</span></a><span class="token punctuation">(</span><span class="parameters "><span class="parameter ">objectPoints<span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin.collections/-list/index.html">List</a><span class="token operator">&lt;</span><span data-unresolved-link="org.opencv.core/MatOfPoint3f///PointingToDeclaration/">MatOfPoint3f</span><span class="token operator">&gt;</span><span class="token punctuation">, </span></span><span class="parameter ">imagePoints<span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin.collections/-list/index.html">List</a><span class="token operator">&lt;</span><span data-unresolved-link="org.opencv.core/MatOfPoint2f///PointingToDeclaration/">MatOfPoint2f</span><span class="token operator">&gt;</span><span class="token punctuation">, </span></span><span class="parameter ">cameraMatrix<span class="token operator">: </span><span data-unresolved-link="org.opencv.core/Mat///PointingToDeclaration/">Mat</span><span class="token punctuation">, </span></span><span class="parameter ">distortionCoeffs<span class="token operator">: </span><span data-unresolved-link="org.opencv.core/Mat///PointingToDeclaration/">Mat</span><span class="token punctuation">, </span></span><span class="parameter ">rvecs<span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin.collections/-list/index.html">List</a><span class="token operator">&lt;</span><span data-unresolved-link="org.opencv.core/Mat///PointingToDeclaration/">Mat</span><span class="token operator">&gt;</span><span class="token punctuation">, </span></span><span class="parameter ">tvecs<span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin.collections/-list/index.html">List</a><span class="token operator">&lt;</span><span data-unresolved-link="org.opencv.core/Mat///PointingToDeclaration/">Mat</span><span class="token operator">&gt;</span></span></span><span class="token punctuation">)</span><span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin.collections/-list/index.html">List</a><span class="token operator">&lt;</span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-double/index.html">Double</a><span class="token operator">&gt;</span></div><div class="brief "><p class="paragraph">Calculates the per-view reprojection error across all captured calibration views.</p></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="-1487665199%2FFunctions%2F1606452474" anchor-label="decimalTo32nds" id="-1487665199%2FFunctions%2F1606452474" data-filterable-set=":app/main"></a>
+          <div class="table-row table-row_content" data-filterable-current=":app/main" data-filterable-set=":app/main">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="decimal-to32nds.html"><span>decimal</span><wbr></wbr><span><span>To32nds</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="-1487665199%2FFunctions%2F1606452474"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":app/main"><div class="symbol monospace"><span class="token keyword">fun </span><a href="decimal-to32nds.html"><span class="token function">decimalTo32nds</span></a><span class="token punctuation">(</span><span class="parameters "><span class="parameter ">inches<span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-double/index.html">Double</a></span></span><span class="token punctuation">)</span><span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-string/index.html">String</a></div><div class="brief "><p class="paragraph">Converts a measurement in decimal inches into a user-friendly string formatted in whole inches and 32nds.</p></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="261929441%2FFunctions%2F1606452474" anchor-label="evaluateDynamicRectangleConfidence" id="261929441%2FFunctions%2F1606452474" data-filterable-set=":app/main"></a>
+          <div class="table-row table-row_content" data-filterable-current=":app/main" data-filterable-set=":app/main">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="evaluate-dynamic-rectangle-confidence.html"><span>evaluate</span><wbr></wbr><span>Dynamic</span><wbr></wbr><span>Rectangle</span><wbr></wbr><span><span>Confidence</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="261929441%2FFunctions%2F1606452474"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":app/main"><div class="symbol monospace"><span class="token keyword">fun </span><a href="evaluate-dynamic-rectangle-confidence.html"><span class="token function">evaluateDynamicRectangleConfidence</span></a><span class="token punctuation">(</span><span class="parameters "><span class="parameter ">corners<span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin.collections/-list/index.html">List</a><span class="token operator">&lt;</span><span data-unresolved-link="org.opencv.core/Mat///PointingToDeclaration/">Mat</span><span class="token operator">&gt;</span><span class="token punctuation">, </span></span><span class="parameter ">ids<span class="token operator">: </span><span data-unresolved-link="org.opencv.core/Mat///PointingToDeclaration/">Mat</span></span></span><span class="token punctuation">)</span><span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-double/index.html">Double</a></div><div class="brief "><p class="paragraph">Calculates a tracking confidence rating for a rectangular framework formed by 3 ArUco markers. Automatically identifies the layout orientation and verifies orthogonality and perspective constraints.</p></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="1135853730%2FFunctions%2F1606452474" anchor-label="isDistinctCalibrationFrame" id="1135853730%2FFunctions%2F1606452474" data-filterable-set=":app/main"></a>
+          <div class="table-row table-row_content" data-filterable-current=":app/main" data-filterable-set=":app/main">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="is-distinct-calibration-frame.html"><span>is</span><wbr></wbr><span>Distinct</span><wbr></wbr><span>Calibration</span><wbr></wbr><span><span>Frame</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="1135853730%2FFunctions%2F1606452474"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":app/main"><div class="symbol monospace"><span class="token keyword">fun </span><a href="is-distinct-calibration-frame.html"><span class="token function">isDistinctCalibrationFrame</span></a><span class="token punctuation">(</span><span class="parameters "><span class="parameter ">corners<span class="token operator">: </span><span data-unresolved-link="org.opencv.core/MatOfPoint2f///PointingToDeclaration/">MatOfPoint2f</span><span class="token punctuation">, </span></span><span class="parameter ">previousFrames<span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin.collections/-list/index.html">List</a><span class="token operator">&lt;</span><span data-unresolved-link="org.opencv.core/MatOfPoint2f///PointingToDeclaration/">MatOfPoint2f</span><span class="token operator">&gt;</span><span class="token punctuation">, </span></span><span class="parameter ">imageSize<span class="token operator">: </span><span data-unresolved-link="org.opencv.core/Size///PointingToDeclaration/">Size</span><span class="token punctuation">, </span></span><span class="parameter ">minDifferenceRatio<span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-double/index.html">Double</a><span class="token operator"> = </span><span class="token constant">0.03</span></span></span><span class="token punctuation">)</span><span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-boolean/index.html">Boolean</a></div><div class="brief "><p class="paragraph">Checks if a calibration frame is sufficiently distinct from previously collected frames to prevent redundant poses from skewing the calibration.</p></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="308993565%2FFunctions%2F1606452474" anchor-label="isSharpCalibrationFrame" id="308993565%2FFunctions%2F1606452474" data-filterable-set=":app/main"></a>
+          <div class="table-row table-row_content" data-filterable-current=":app/main" data-filterable-set=":app/main">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="is-sharp-calibration-frame.html"><span>is</span><wbr></wbr><span>Sharp</span><wbr></wbr><span>Calibration</span><wbr></wbr><span><span>Frame</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="308993565%2FFunctions%2F1606452474"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":app/main"><div class="symbol monospace"><span class="token keyword">fun </span><a href="is-sharp-calibration-frame.html"><span class="token function">isSharpCalibrationFrame</span></a><span class="token punctuation">(</span><span class="parameters "><span class="parameter ">gray<span class="token operator">: </span><span data-unresolved-link="org.opencv.core/Mat///PointingToDeclaration/">Mat</span><span class="token punctuation">, </span></span><span class="parameter ">minSharpness<span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-double/index.html">Double</a><span class="token operator"> = </span><span class="token constant">100.0</span></span></span><span class="token punctuation">)</span><span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-boolean/index.html">Boolean</a></div><div class="brief "><p class="paragraph">Evaluates image sharpness using the variance of the Laplacian operator to reject blurry calibration frames.</p></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="-168090391%2FFunctions%2F1606452474" anchor-label="isValidCalibration" id="-168090391%2FFunctions%2F1606452474" data-filterable-set=":app/main"></a>
+          <div class="table-row table-row_content" data-filterable-current=":app/main" data-filterable-set=":app/main">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="is-valid-calibration.html"><span>is</span><wbr></wbr><span>Valid</span><wbr></wbr><span><span>Calibration</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="-168090391%2FFunctions%2F1606452474"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":app/main"><div class="symbol monospace"><span class="token keyword">fun </span><a href="is-valid-calibration.html"><span class="token function">isValidCalibration</span></a><span class="token punctuation">(</span><span class="parameters "><span class="parameter ">cameraMatrix<span class="token operator">: </span><span data-unresolved-link="org.opencv.core/Mat///PointingToDeclaration/">Mat</span><span class="token punctuation">, </span></span><span class="parameter ">distortionCoeffs<span class="token operator">: </span><span data-unresolved-link="org.opencv.core/Mat///PointingToDeclaration/">Mat</span><span class="token punctuation">, </span></span><span class="parameter ">rms<span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-double/index.html">Double</a><span class="token punctuation">, </span></span><span class="parameter ">imageSize<span class="token operator">: </span><span data-unresolved-link="org.opencv.core/Size///PointingToDeclaration/">Size</span></span></span><span class="token punctuation">)</span><span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-boolean/index.html">Boolean</a></div><div class="brief "><p class="paragraph">Validates camera calibration matrices to ensure parameters fall within physically realistic bounds.</p></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="325020044%2FFunctions%2F1606452474" anchor-label="processArucoFrame" id="325020044%2FFunctions%2F1606452474" data-filterable-set=":app/main"></a>
+          <div class="table-row table-row_content" data-filterable-current=":app/main" data-filterable-set=":app/main">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="process-aruco-frame.html"><span>process</span><wbr></wbr><span>Aruco</span><wbr></wbr><span><span>Frame</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="325020044%2FFunctions%2F1606452474"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":app/main"><div class="symbol monospace"><span class="token keyword">fun </span><a href="process-aruco-frame.html"><span class="token function">processArucoFrame</span></a><span class="token punctuation">(</span><span class="parameters "><span class="parameter ">gray<span class="token operator">: </span><span data-unresolved-link="org.opencv.core/Mat///PointingToDeclaration/">Mat</span><span class="token punctuation">, </span></span><span class="parameter ">rgba<span class="token operator">: </span><span data-unresolved-link="org.opencv.core/Mat///PointingToDeclaration/">Mat</span><span class="token punctuation">, </span></span><span class="parameter ">cameraMatrix<span class="token operator">: </span><span data-unresolved-link="org.opencv.core/Mat///PointingToDeclaration/">Mat</span><span class="token operator">?</span><span class="token punctuation">, </span></span><span class="parameter ">distortionCoeffs<span class="token operator">: </span><span data-unresolved-link="org.opencv.core/Mat///PointingToDeclaration/">Mat</span><span class="token operator">?</span></span></span><span class="token punctuation">)</span><span class="token operator">: </span><a href="../-processor-info/index.html">ProcessorInfo</a></div><div class="brief "><p class="paragraph">Processes a single camera frame for ArUco marker detection, pose estimation, and window measurement calculation.</p></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="606982596%2FFunctions%2F1606452474" anchor-label="processCalibrationFrame" id="606982596%2FFunctions%2F1606452474" data-filterable-set=":app/main"></a>
+          <div class="table-row table-row_content" data-filterable-current=":app/main" data-filterable-set=":app/main">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="process-calibration-frame.html"><span>process</span><wbr></wbr><span>Calibration</span><wbr></wbr><span><span>Frame</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="606982596%2FFunctions%2F1606452474"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":app/main"><div class="symbol monospace"><span class="token keyword">fun </span><a href="process-calibration-frame.html"><span class="token function">processCalibrationFrame</span></a><span class="token punctuation">(</span><span class="parameters "><span class="parameter ">gray<span class="token operator">: </span><span data-unresolved-link="org.opencv.core/Mat///PointingToDeclaration/">Mat</span><span class="token punctuation">, </span></span><span class="parameter ">rgba<span class="token operator">: </span><span data-unresolved-link="org.opencv.core/Mat///PointingToDeclaration/">Mat</span><span class="token punctuation">, </span></span><span class="parameter ">boardSize<span class="token operator">: </span><span data-unresolved-link="org.opencv.core/Size///PointingToDeclaration/">Size</span></span></span><span class="token punctuation">)</span><span class="token operator">: </span><span data-unresolved-link="org.opencv.core/MatOfPoint2f///PointingToDeclaration/">MatOfPoint2f</span><span class="token operator">?</span></div><div class="brief "><p class="paragraph">Processes a single camera frame during calibration, detecting chessboard corners if present.</p></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="-646298112%2FFunctions%2F1606452474" anchor-label="resetHistory" id="-646298112%2FFunctions%2F1606452474" data-filterable-set=":app/main"></a>
+          <div class="table-row table-row_content" data-filterable-current=":app/main" data-filterable-set=":app/main">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="reset-history.html"><span>reset</span><wbr></wbr><span><span>History</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="-646298112%2FFunctions%2F1606452474"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":app/main"><div class="symbol monospace"><span class="token keyword">fun </span><a href="reset-history.html"><span class="token function">resetHistory</span></a><span class="token punctuation">(</span><span class="token punctuation">)</span></div><div class="brief "><p class="paragraph">Resets the window history buffer for width and height measurements.</p></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="605471637%2FFunctions%2F1606452474" anchor-label="runCalibration" id="605471637%2FFunctions%2F1606452474" data-filterable-set=":app/main"></a>
+          <div class="table-row table-row_content" data-filterable-current=":app/main" data-filterable-set=":app/main">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="run-calibration.html"><span>run</span><wbr></wbr><span><span>Calibration</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="605471637%2FFunctions%2F1606452474"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":app/main"><div class="symbol monospace"><span class="token keyword">fun </span><a href="run-calibration.html"><span class="token function">runCalibration</span></a><span class="token punctuation">(</span><span class="parameters "><span class="parameter ">objectPointCast<span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin.collections/-list/index.html">List</a><span class="token operator">&lt;</span><span data-unresolved-link="org.opencv.core/Mat///PointingToDeclaration/">Mat</span><span class="token operator">&gt;</span><span class="token punctuation">, </span></span><span class="parameter ">imagePointCast<span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin.collections/-list/index.html">List</a><span class="token operator">&lt;</span><span data-unresolved-link="org.opencv.core/Mat///PointingToDeclaration/">Mat</span><span class="token operator">&gt;</span><span class="token punctuation">, </span></span><span class="parameter ">imageSize<span class="token operator">: </span><span data-unresolved-link="org.opencv.core/Size///PointingToDeclaration/">Size</span><span class="token punctuation">, </span></span><span class="parameter ">cameraMatrix<span class="token operator">: </span><span data-unresolved-link="org.opencv.core/Mat///PointingToDeclaration/">Mat</span><span class="token punctuation">, </span></span><span class="parameter ">distortionCoeffs<span class="token operator">: </span><span data-unresolved-link="org.opencv.core/Mat///PointingToDeclaration/">Mat</span><span class="token punctuation">, </span></span><span class="parameter ">rvecs<span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin.collections/-mutable-list/index.html">MutableList</a><span class="token operator">&lt;</span><span data-unresolved-link="org.opencv.core/Mat///PointingToDeclaration/">Mat</span><span class="token operator">&gt;</span><span class="token punctuation">, </span></span><span class="parameter ">tvecs<span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin.collections/-mutable-list/index.html">MutableList</a><span class="token operator">&lt;</span><span data-unresolved-link="org.opencv.core/Mat///PointingToDeclaration/">Mat</span><span class="token operator">&gt;</span></span></span><span class="token punctuation">)</span><span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-double/index.html">Double</a></div><div class="brief "><p class="paragraph">Runs camera calibration using collected 3D object points and 2D image points.</p></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+    <div class="footer">
+        <div class="footer--container">
+            <a href="#content" id="go-to-top-link" class="footer--button footer--button_go-to-top"></a>
+            <div class="footer--content">
+                <div>
+                    <span>Generated by </span>
+                    <a class="footer--link footer--link_external" href="https://github.com/Kotlin/dokka">
+                        Dokka
+                    </a>
+                    <div>© 2026 Copyright</div>
+                </div>
+            </div>
+        </div>
+    </div>
+        </div>
+    </div>
+</div>
+</body>
+</html>
