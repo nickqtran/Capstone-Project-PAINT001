@@ -40,7 +40,7 @@ Other than the ability to see the pricing of measurements, we also added some us
 -Added authentication functions for user interface</br>
 -Added authentication logic for login screen</br>
 -Added authentication logic for signup screen</br>
--Added and setup Firestore to collect signup information (not email or password)</br>
+-Added and setup Firestore functions to collect signup information for a user profile(not email or password)</br>
 </br>
 We planned to also have a payment system during this milestone but the sponsors were not ready to add payment yet so we only set up a backend for user accounts instead.
 
