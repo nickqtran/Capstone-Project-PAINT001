@@ -35,6 +35,15 @@ Branches to review: **window-pane-amount**</br>
 This branch lets users enter the amount of panes they have on a window and save it to the database. Price is also updated to reflect it. </br>
 </br>
 Other than the ability to see the pricing of measurements, we also added some user interface, database elements, and improvement of accuracy that the sponsors wanted since we talked about these features in the last meetings.
+# Milestone 5 Release Notes
+-Setup Firebase Authentication</br>
+-Added authentication functions for user interface</br>
+-Added authentication logic for login screen</br>
+-Added authentication logic for signup screen</br>
+-Added and setup Firestore to collect signup information (not email or password)</br>
+</br>
+We planned to also have a payment system during this milestone but the sponsors were not ready to add payment yet so we only set up a backend for user accounts instead.
+
 # Group Members
 Ian Hundahl<br/>
 Thomas Nguyen<br/>
